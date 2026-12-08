@@ -56,7 +56,7 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
       <div className="container flex items-center gap-3 py-3">
         <Logo />
-        <nav className="ml-4 hidden items-center xl:flex" aria-label="Main">
+        <nav className="ml-4 hidden items-center min-[1500px]:flex" aria-label="Main">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className={clsx('whitespace-nowrap rounded-full px-2.5 py-2 text-[13.5px] font-bold hover:bg-surface hover:no-underline', active(n.href) ? 'text-brand' : 'text-ink')}>{n.label}</Link>
           ))}
@@ -80,8 +80,8 @@ export function Header() {
 
           {ready && !user && (
             <>
-              <Link href="/auth" className="hidden px-2 py-2 text-sm font-extrabold text-ink hover:no-underline md:block">Sign In</Link>
-              <Link href="/auth?mode=register" className="btn-ghost hidden px-4 py-2.5 text-sm hover:no-underline md:inline-flex">Get Started</Link>
+              <Link href="/auth" className="hidden whitespace-nowrap px-2 py-2 text-sm font-extrabold text-ink hover:no-underline md:block">Sign In</Link>
+              <Link href="/auth?mode=register" className="btn-ghost hidden whitespace-nowrap px-4 py-2.5 text-sm hover:no-underline md:inline-flex">Get Started</Link>
             </>
           )}
           {user && (
@@ -108,12 +108,12 @@ export function Header() {
               </div>
             </>
           )}
-          <button aria-label="Menu" aria-expanded={mobile} onClick={() => setMobile(!mobile)} className="grid h-10 w-10 place-items-center xl:hidden">{mobile ? <X /> : <Menu />}</button>
+          <button aria-label="Menu" aria-expanded={mobile} onClick={() => setMobile(!mobile)} className="grid h-10 w-10 place-items-center min-[1500px]:hidden">{mobile ? <X /> : <Menu />}</button>
         </div>
       </div>
 
       {mobile && (
-        <div className="max-h-[80vh] overflow-y-auto border-t border-line bg-white px-4 pb-5 xl:hidden">
+        <div className="max-h-[80vh] overflow-y-auto border-t border-line bg-white px-4 pb-5 min-[1500px]:hidden">
           <nav className="flex flex-col" aria-label="Mobile">
             {NAV.map((n) => <Link key={n.href} href={n.href} className={clsx('border-b border-line px-2 py-3 text-base font-extrabold hover:no-underline', active(n.href) ? 'text-brand' : 'text-ink')}>{n.label}</Link>)}
           </nav>

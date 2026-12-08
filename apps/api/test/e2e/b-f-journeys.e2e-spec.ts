@@ -160,6 +160,9 @@ describe('Journey D: facilitation request → match → introduction → proposa
     ok(await provider.api.patch(`/collaborations/${collabId}/deliverables/${d.id}`, { status: 'DELIVERED', evidenceUrl: 'https://example.com/photos' }));
     ok(await ngo.api.post(`/collaborations/${collabId}/complete`, { outcome: 'Lab installed and teachers trained.' }));
     ok(await ngo.api.post(`/collaborations/${collabId}/feedback`, { rating: 5, comment: 'Installed on time.' }));
+    // Duplicate feedback is a conflict, and deliverables are frozen once the collaboration is completed.
+    expect((await ngo.api.post(`/collaborations/${collabId}/feedback`, { rating: 1 })).status).toBe(409);
+    expect((await provider.api.patch(`/collaborations/${collabId}/deliverables/${d.id}`, { status: 'IN_PROGRESS' })).status).toBe(400);
     expect([403, 404]).toContain((await stranger.api.get(`/collaborations/${collabId}`)).status);
     expect(await prisma.review.count({ where: { subjectId: prof.id } })).toBe(1);
   });

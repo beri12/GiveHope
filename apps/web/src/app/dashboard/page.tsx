@@ -54,7 +54,7 @@ export default function DashboardHome() {
         )}
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="Raised across your fundraisers" value={money(user.stats?.raisedCents ?? 0)} hint="Confirmed donations only" />
+          <Stat label="Raised across your fundraisers" value={money(user.stats?.raisedCents ?? 0)} hint="Campaign totals (may include demo or imported data). See each fundraiser’s Finance tab for the ledger." />
           <Stat label="Active fundraisers" value={user.stats?.activeCampaigns ?? 0} />
           <Stat label="Ideas & projects" value={(ideas.data?.length ?? 0) + (projects.data?.length ?? 0)} />
           <Stat label="Unread notifications" value={notes.data?.length ?? 0} />
