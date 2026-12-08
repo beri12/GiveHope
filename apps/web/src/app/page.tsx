@@ -34,9 +34,12 @@ export default function Home() {
   const [q, setQ] = useState('');
   const stats = useApi<{ raisedCents: number; providerConfirmedCents: number; campaigns: number; demoCampaigns: number; donations: number }>('/campaigns/stats');
   const completed = useApi<{ items: any[] }>('/projects?stage=COMPLETED&pageSize=3');
+  const pub = useApi<{ homepage?: { announcement?: string } }>('/settings/public');
+  const announcement = pub.data?.homepage?.announcement?.trim();
 
   return (
     <>
+      {announcement && <div role="status" className="bg-ink px-4 py-2.5 text-center text-sm font-bold text-white">{announcement}</div>}
       {/* 2 — Hero */}
       <section className="relative overflow-hidden bg-white">
         <div className="absolute inset-x-0 top-0 h-[480px] bg-gradient-to-b from-brand-soft to-white" aria-hidden />
