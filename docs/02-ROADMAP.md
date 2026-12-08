@@ -18,18 +18,18 @@
 |---|---|---|
 | 1 | Inspection, gap analysis | Done — `01-GAP-ANALYSIS.md` |
 | 2 | Architecture, permissions, data model | Done — this file, `ARCHITECTURE.md`, `ROLES-AND-PERMISSIONS.md` |
-| 3 | Design system | Done |
-| 4 | Public site, navigation, global search | Done |
-| 5 | Fundraising (moderation, updates, comments, payments, refunds, withdrawals) | Done |
-| 6 | Innovation Hub | Done |
+| 3 | Design system | Done (not compared against Figma — file not accessible) |
+| 4 | Public site, navigation, global search | Done; pages are client-rendered (no SSR yet) |
+| 5 | Fundraising (moderation, updates, comments, payments, refunds, withdrawals) | Done with the sandbox provider; Stripe implemented but not tested against Stripe |
+| 6 | Innovation Hub | Done; documents are links, no uploads |
 | 7 | Projects | Done |
-| 8 | Opportunities | Done |
+| 8 | Opportunities | Done; listings are entered by authorised people, none imported |
 | 9 | Facilitation marketplace | Done |
 | 10 | Organizations & partnerships | Done |
 | 11 | Dashboards | Done |
-| 12 | Administration | Done |
-| 13 | Notifications & messaging | Done (email = log adapter; see known issues) |
-| 14 | Security & financial integrity tests | Done |
-| 15 | Testing & deployment docs | Done |
+| 12 | Administration | Done; plan billing is records only |
+| 13 | Notifications & messaging | Done in-app; email is the log adapter only |
+| 14 | Security & financial integrity tests | Done; tokens still in localStorage, no password change/reset |
+| 15 | Testing & deployment docs | Done — `TESTING.md`, `DEPLOYMENT.md`, browser scripts in `scripts/browser` |
 
-See the phase reports in `PHASE-REPORTS.md` for files, APIs, tests and known issues per phase.
+See `PHASE-REPORTS.md` for files, APIs, tests and known issues per phase.
