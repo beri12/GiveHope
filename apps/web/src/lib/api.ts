@@ -1,96 +1,69 @@
 import { API_URL } from './config';
-import { MOCK_CAMPAIGNS, MOCK_DONATIONS, MOCK_MY_DONATIONS, MOCK_USER, mockList } from './mock';
-import type { AuthResponse, Campaign, CampaignQuery, CategoryKey, MyDonation, Paged, PublicDonation, User } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
-export class NetworkError extends Error {}
 
-const TOKENS = 'gh_tokens';
+const KEY = 'givora_tokens';
 type Tokens = { accessToken: string; refreshToken: string };
+const listeners = new Set<() => void>();
 
 export const tokens = {
   get(): Tokens | null {
     if (typeof window === 'undefined') return null;
-    try { return JSON.parse(localStorage.getItem(TOKENS) ?? 'null'); } catch { return null; }
+    try { return JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { return null; }
   },
-  set(t: Tokens) { localStorage.setItem(TOKENS, JSON.stringify(t)); },
-  clear() { localStorage.removeItem(TOKENS); },
+  set(t: Tokens) { localStorage.setItem(KEY, JSON.stringify({ accessToken: t.accessToken, refreshToken: t.refreshToken })); listeners.forEach((l) => l()); },
+  clear() { localStorage.removeItem(KEY); listeners.forEach((l) => l()); },
+  subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; },
 };
 
-async function raw<T>(path: string, init: RequestInit = {}, auth = false, retry = true): Promise<T> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(init.headers as Record<string, string>) };
+let refreshing: Promise<boolean> | null = null;
+async function refresh(): Promise<boolean> {
   const t = tokens.get();
-  if (auth && t) headers.Authorization = `Bearer ${t.accessToken}`;
+  if (!t?.refreshToken) return false;
+  refreshing ??= fetch(`${API_URL}/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: t.refreshToken }) })
+    .then(async (r) => { if (!r.ok) { tokens.clear(); return false; } tokens.set(await r.json()); return true; })
+    .catch(() => false)
+    .finally(() => { refreshing = null; });
+  return refreshing;
+}
 
+type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+
+/** Every request carries the access token when present; a 401 triggers one refresh-and-retry. */
+export async function request<T = unknown>(method: Method, path: string, body?: unknown, retry = true): Promise<T> {
+  const t = tokens.get();
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (t) headers.Authorization = `Bearer ${t.accessToken}`;
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { ...init, headers, cache: 'no-store' });
+    res = await fetch(`${API_URL}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' });
   } catch {
-    throw new NetworkError('API unreachable');
+    throw new ApiError(0, 'We could not reach the Givora service. Check your connection and try again.');
   }
-
-  if (res.status === 401 && auth && retry && t?.refreshToken) {
-    try {
-      const fresh = await raw<AuthResponse>('/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken: t.refreshToken }) });
-      tokens.set(fresh);
-      return raw<T>(path, init, auth, false);
-    } catch {
-      tokens.clear();
-    }
-  }
+  if (res.status === 401 && t && retry && (await refresh())) return request<T>(method, path, body, false);
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    const msg = Array.isArray(body.message) ? body.message.join(', ') : body.message ?? res.statusText;
-    throw new ApiError(res.status, msg);
+    const b = await res.json().catch(() => ({}));
+    const msg = Array.isArray(b.message) ? b.message.join('. ') : b.message ?? res.statusText;
+    throw new ApiError(res.status, msg || 'Something went wrong');
   }
-  return res.json() as Promise<T>;
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
-
-/** Use live data when the API is up; fall back to mock data only on network failure. */
-async function withFallback<T>(fn: () => Promise<T>, fallback: () => T): Promise<T> {
-  try { return await fn(); } catch (e) { if (e instanceof NetworkError) return fallback(); throw e; }
-}
-
-const qs = (q: Record<string, unknown>) =>
-  '?' + new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== '' && v !== null).map(([k, v]) => [k, String(v)])).toString();
 
 export const api = {
-  campaigns: (q: CampaignQuery = {}) =>
-    withFallback(() => raw<Paged<Campaign>>('/campaigns' + qs({ ...q })), () => mockList(q)),
-
-  campaign: (slug: string) =>
-    withFallback(() => raw<Campaign>(`/campaigns/${encodeURIComponent(slug)}`), () => {
-      const c = MOCK_CAMPAIGNS.find((m) => m.slug === slug);
-      if (!c) throw new ApiError(404, 'Not found');
-      return c;
-    }),
-
-  campaignDonations: (id: string) =>
-    withFallback(() => raw<PublicDonation[]>(`/campaigns/${id}/donations`), () => MOCK_DONATIONS),
-
-  campaignDaily: (id: string) =>
-    withFallback(() => raw<{ date: string; amountCents: number }[]>(`/campaigns/${id}/daily`), () =>
-      [3, 5, 2, 8, 6, 4, 9, 12, 7, 5, 10, 14, 9, 11].map((v, i) => ({ date: new Date(Date.now() - (13 - i) * 864e5).toISOString().slice(0, 10), amountCents: v * 9000 }))),
-
-  trackShare: (id: string) => raw(`/campaigns/${id}/share`, { method: 'POST' }).catch(() => undefined),
-
-  donate: (body: {
-    campaignId: string; amount: number; tipPercent: number; donorName: string; donorEmail: string;
-    anonymous: boolean; message?: string; method: string;
-  }) => withFallback(() => raw<{ id: string }>('/donations', { method: 'POST', body: JSON.stringify(body) }, true), () => ({ id: 'offline' })),
-
-  createCampaign: (body: { title: string; story: string; category: CategoryKey; location: string; goal: number; region?: string }) =>
-    withFallback(() => raw<Campaign>('/campaigns', { method: 'POST', body: JSON.stringify(body) }, true), () => ({ ...MOCK_CAMPAIGNS[1], ...body, slug: MOCK_CAMPAIGNS[1].slug })),
-
-  login: (email: string, password: string) => raw<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
-  register: (name: string, email: string, password: string) => raw<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify({ name, email, password }) }),
-  logout: () => raw('/auth/logout', { method: 'POST' }, true).finally(() => tokens.clear()),
-
-  me: () => withFallback(() => raw<User>('/users/me', {}, true), () => MOCK_USER),
-  myCampaigns: () => withFallback(() => raw<Campaign[]>('/campaigns/mine', {}, true), () => [MOCK_CAMPAIGNS[1]]),
-  myDonations: () => withFallback(() => raw<MyDonation[]>('/donations/mine', {}, true), () => MOCK_MY_DONATIONS),
-
-  subscribe: (email: string) => withFallback(() => raw('/newsletter', { method: 'POST', body: JSON.stringify({ email }) }), () => ({ ok: true })),
+  get: <T = any>(p: string) => request<T>('GET', p),
+  post: <T = any>(p: string, b: unknown = {}) => request<T>('POST', p, b),
+  patch: <T = any>(p: string, b: unknown = {}) => request<T>('PATCH', p, b),
+  put: <T = any>(p: string, b: unknown = {}) => request<T>('PUT', p, b),
+  del: <T = any>(p: string) => request<T>('DELETE', p),
 };
+
+export const qs = (q: Record<string, unknown>) => {
+  const s = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== '' && v !== null).map(([k, v]) => [k, String(v)])).toString();
+  return s ? `?${s}` : '';
+};
+
+export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong');

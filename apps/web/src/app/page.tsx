@@ -1,204 +1,254 @@
+'use client';
+
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, Eye, ShieldCheck, Zap } from 'lucide-react';
-import { api } from '@/lib/api';
-import { HERO_VARIANT } from '@/lib/config';
-import { CATEGORIES } from '@/lib/categories';
-import { Hero } from '@/components/home/Hero';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { ArrowRight, BadgeCheck, Building2, FolderKanban, Handshake, HeartHandshake, Lightbulb, Search, Sparkles, Telescope, Users } from 'lucide-react';
+import { useApi } from '@/lib/hooks';
+import { CampaignCard, Grid, InnovationCard, OpportunityCard, OrgCard, ProjectCard, ProviderCard } from '@/components/cards';
+import { Empty, ErrorState, Loading, SectionTitle } from '@/components/ui';
 import { Faq } from '@/components/home/Faq';
 import { Newsletter } from '@/components/home/Newsletter';
-import { CampaignCard } from '@/components/campaign/CampaignCard';
-import { Cover } from '@/components/campaign/Cover';
-import { Reveal } from '@/components/motion/Reveal';
-import { CountUp } from '@/components/motion/CountUp';
+import { FAQ } from '@/lib/content';
+import { BRAND } from '@/lib/config';
+import { compact, money } from '@/lib/format';
 
-export const dynamic = 'force-dynamic';
-
-const STEPS = [
-  { n: '01', t: 'Start your fundraiser', d: "Answer a few questions about who you're raising for. It takes minutes." },
-  { n: '02', t: 'Tell your story', d: "Add photos, a video and a clear goal so supporters know what they're funding." },
-  { n: '03', t: 'Share with others', d: 'Send your link by text, email and social. Most donations come from shares.' },
-  { n: '04', t: 'Receive and track', d: 'Withdraw funds securely and watch progress update in real time.' },
+const MODULES = [
+  { href: '/fundraisers', icon: HeartHandshake, title: 'Fundraising', body: 'Raise money for medical bills, schools, emergencies and causes — with verified payments and receipts.', tone: 'bg-brand-soft text-brand-ink' },
+  { href: '/innovations', icon: Lightbulb, title: 'Innovation Hub', body: 'Share an idea, protect what is confidential, and find mentors, testers and collaborators.', tone: 'bg-sky-50 text-sky-800' },
+  { href: '/projects', icon: FolderKanban, title: 'Projects', body: 'Plan budgets and milestones, show funding gaps, and report progress transparently.', tone: 'bg-green-50 text-green-800' },
+  { href: '/opportunities', icon: Telescope, title: 'Opportunities', body: 'Discover grants, accelerators, fellowships and challenges — with sources and deadlines.', tone: 'bg-amber-50 text-amber-800' },
+  { href: '/partners', icon: Handshake, title: 'Facilitation', body: 'Tell facilitators what you need; they match you with vetted experts and suppliers.', tone: 'bg-violet-50 text-violet-800' },
+  { href: '/organizations', icon: Building2, title: 'Partnerships', body: 'NGOs, schools, companies and funders build structured, trackable collaborations.', tone: 'bg-neutral-100 text-neutral-800' },
 ];
 
-const WHY = [
-  { icon: ShieldCheck, t: 'Protected giving', d: 'Every donation is covered by our giving guarantee, and every organizer is identity-checked.' },
-  { icon: Zap, t: 'Fast, simple payouts', d: 'Connect a bank account once and withdraw funds as they come in. No minimums.' },
-  { icon: Eye, t: 'Transparent by default', d: 'Supporters see updates, receipts and exactly how much has been raised.' },
-];
+function Block<T>({ path, render, empty }: { path: string; render: (items: T[]) => React.ReactNode; empty: React.ReactNode }) {
+  const { data, error, loading, reload } = useApi<{ items: T[] }>(path);
+  if (loading) return <Loading />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  return data?.items.length ? <>{render(data.items)}</> : <>{empty}</>;
+}
 
-const STATS = [
-  { v: 48, prefix: '$', suffix: 'M+', l: 'raised by our community' },
-  { v: 1.2, suffix: 'M', decimals: 1, l: 'donors' },
-  { v: 32000, l: 'fundraisers started' },
-  { v: 140, l: 'countries reached' },
-];
-
-const TESTIMONIALS = [
-  { q: 'I set up the fundraiser from my phone in the hospital waiting room. By the next morning we had covered the first bill.', n: 'Ngozi Okafor', r: 'Organizer, Houston' },
-  { q: 'Being able to post receipts and updates made people trust us. Half our donors gave twice.', n: 'Daniel Reyes', r: 'Organizer, Portland' },
-  { q: 'I give a little every month to whatever is close to its goal. It feels good to push something over the line.', n: 'Hannah Kim', r: 'Monthly donor' },
-];
-
-const NONPROFITS = [
-  { n: 'WellSpring Trust', d: 'Clean water access in rural Malawi', q: 'WellSpring' },
-  { n: 'GreenBelt Youth', d: 'Youth-led reforestation in Kenya', q: 'GreenBelt' },
-  { n: 'Paws & Patience', d: 'Senior dog rescue, Colorado', q: 'Paws' },
-  { n: 'Tenant Voice', d: 'Free housing legal aid, New York', q: 'Tenant Voice' },
-];
-
-const FAQS = [
-  { q: 'Is it free to start a fundraiser?', a: 'Yes. Personal fundraisers have no platform fee. A standard payment processing fee is deducted from each donation.' },
-  { q: 'How do I receive the money?', a: 'Connect a bank account in your dashboard and withdraw at any time. Transfers usually arrive in 2–5 business days.' },
-  { q: 'Can I raise money for someone else?', a: 'Yes. You can invite the beneficiary to withdraw funds directly to their own account.' },
-  { q: 'How do I know a fundraiser is legitimate?', a: 'Organizers verify their identity before withdrawing, and our trust team reviews reported fundraisers. Look for the Verified badge.' },
-  { q: 'Are donations tax-deductible?', a: 'Donations to verified nonprofits are tax-deductible in most countries. Personal fundraisers are generally treated as gifts.' },
-];
-
-export default async function HomePage() {
-  const [close, trending] = await Promise.all([
-    api.campaigns({ sort: 'close', pageSize: 6 }),
-    api.campaigns({ sort: 'trending', pageSize: 4 }),
-  ]);
+export default function Home() {
+  const router = useRouter();
+  const [q, setQ] = useState('');
+  const stats = useApi<{ raisedCents: number; providerConfirmedCents: number; campaigns: number; demoCampaigns: number; donations: number }>('/campaigns/stats');
+  const completed = useApi<{ items: any[] }>('/projects?stage=COMPLETED&pageSize=3');
 
   return (
     <>
-      <Hero variant={HERO_VARIANT} featured={trending.items[0]} strip={trending.items} />
-
-      <section className="py-[clamp(64px,9vw,112px)]">
-        <Reveal className="container flex flex-col gap-8">
-          <div data-reveal className="flex flex-wrap items-end justify-between gap-4">
-            <div className="flex flex-col gap-2">
-              <h2 className="h-section">Fundraisers that need you now</h2>
-              <p className="text-[17px] text-muted">Verified causes, close to their goals.</p>
+      {/* 2 — Hero */}
+      <section className="relative overflow-hidden bg-white">
+        <div className="absolute inset-x-0 top-0 h-[480px] bg-gradient-to-b from-brand-soft to-white" aria-hidden />
+        <div className="container relative grid items-center gap-12 py-16 lg:grid-cols-[1.15fr_1fr] lg:py-24">
+          <div>
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-extrabold text-brand shadow-sm"><Sparkles className="h-4 w-4" />From Ideas to Impact</p>
+            <h1 className="text-[clamp(40px,6.2vw,72px)] font-black leading-[1.02] tracking-tight">Big Ideas Need People Who Believe in Them.</h1>
+            <p className="mt-5 max-w-xl text-lg text-body md:text-xl">Discover opportunities, fund meaningful causes, develop innovative projects, and connect with the people who can turn ideas into impact.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/start" className="btn-primary hover:no-underline">Start Something <ArrowRight className="h-4 w-4" /></Link>
+              <Link href="/opportunities" className="btn-outline hover:no-underline">Explore Opportunities</Link>
             </div>
-            <Link href="/explore?sort=close" className="flex items-center gap-1.5 font-extrabold">See all fundraisers <ArrowRight className="h-4 w-4" /></Link>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-6">
-            {close.items.map((c) => <CampaignCard key={c.id} c={c} />)}
-          </div>
-        </Reveal>
-      </section>
-
-      <section id="categories" className="bg-cream py-[clamp(56px,8vw,96px)]">
-        <Reveal className="container flex flex-col gap-8" stagger={0.04}>
-          <h2 data-reveal className="h-section text-center">Browse by cause</h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3.5">
-            {CATEGORIES.map(({ key, label, icon: Icon }) => (
-              <Link key={key} href={`/explore?category=${key}`} data-reveal
-                className="flex items-center gap-3.5 rounded-2xl border border-transparent bg-white p-5 text-ink transition-colors hover:border-brand hover:no-underline">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><Icon className="h-[22px] w-[22px]" /></span>
-                <span className="text-base font-extrabold">{label}</span>
-              </Link>
-            ))}
-          </div>
-        </Reveal>
-      </section>
-
-      <section id="how-it-works" className="scroll-mt-20 py-[clamp(64px,9vw,112px)]">
-        <Reveal className="container flex flex-col gap-10">
-          <div data-reveal className="flex flex-col items-center gap-2 text-center">
-            <h2 className="h-section">Fundraising in four steps</h2>
-            <p className="text-[17px] text-muted">Most fundraisers are live in under ten minutes.</p>
-          </div>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-7">
-            {STEPS.map((s) => (
-              <div key={s.n} data-reveal className="flex flex-col gap-3">
-                <div className="text-[56px] font-black leading-none tracking-[-0.04em] text-brand">{s.n}</div>
-                <div className="text-xl font-black">{s.t}</div>
-                <p className="text-[15px] leading-relaxed text-muted">{s.d}</p>
+          <div className="grid grid-cols-2 gap-4" aria-hidden>
+            {MODULES.slice(0, 4).map((m, i) => (
+              <div key={m.title} className={`rounded-3xl p-5 shadow-card ${m.tone} ${i % 2 ? 'translate-y-8' : ''}`}>
+                <m.icon className="h-7 w-7" /><p className="mt-8 text-lg font-black">{m.title}</p><p className="mt-1 text-sm opacity-80">{m.body.split('.')[0]}.</p>
               </div>
             ))}
           </div>
-        </Reveal>
+        </div>
       </section>
 
-      <section className="pb-[clamp(64px,9vw,112px)]">
-        <Reveal className="container grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-5">
-          {WHY.map(({ icon: Icon, t, d }) => (
-            <div key={t} data-reveal className="flex flex-col gap-3.5 rounded-[20px] bg-cream p-8">
-              <span className="grid h-[52px] w-[52px] place-items-center rounded-full bg-white text-brand"><Icon className="h-6 w-6" /></span>
-              <h3 className="text-[21px] font-black">{t}</h3>
-              <p className="text-[15px] leading-relaxed text-body">{d}</p>
-            </div>
+      {/* 3 — Main search */}
+      <section className="container -mt-4 pb-6">
+        <form role="search" onSubmit={(e) => { e.preventDefault(); router.push(`/search?q=${encodeURIComponent(q)}`); }} className="mx-auto flex max-w-3xl items-center gap-2 rounded-full border border-line bg-white p-2 shadow-float">
+          <Search className="ml-3 h-5 w-5 shrink-0 text-muted" />
+          <label htmlFor="home-q" className="sr-only">Search {BRAND}</label>
+          <input id="home-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search fundraisers, ideas, projects, grants, experts…" className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-base font-semibold" />
+          <button className="btn-primary px-6 py-3">Search</button>
+        </form>
+      </section>
+
+      {/* 4 — Platform introduction */}
+      <section className="container py-16 text-center">
+        <p className="text-sm font-black uppercase tracking-wider text-brand">One account. Six connected spaces.</p>
+        <h2 className="h-section mx-auto mt-2 max-w-3xl">An idea can travel all the way to impact without leaving {BRAND}.</h2>
+        <ol className="mx-auto mt-10 flex max-w-5xl flex-wrap justify-center gap-2 text-sm font-extrabold">
+          {['Publish an idea', 'Get feedback', 'Find a mentor', 'Build a project plan', 'Find funding', 'Launch a fundraiser', 'Hire implementation partners', 'Report results'].map((s, i) => (
+            <li key={s} className="flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2"><span className="grid h-6 w-6 place-items-center rounded-full bg-brand text-xs text-white">{i + 1}</span>{s}</li>
           ))}
-        </Reveal>
+        </ol>
       </section>
 
-      <section className="bg-brand py-[clamp(48px,6vw,72px)] text-white">
-        <div className="container grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-7 text-center">
-          {STATS.map((s) => (
-            <div key={s.l}>
-              <CountUp value={s.v} prefix={s.prefix} suffix={s.suffix} decimals={s.decimals} className="block text-[clamp(40px,5vw,56px)] font-black leading-none tracking-[-0.03em]" />
-              <div className="mt-2 text-base font-bold">{s.l}</div>
+      {/* 5 — Ecosystem */}
+      <section className="bg-surface py-20">
+        <div className="container">
+          <SectionTitle eyebrow="Explore the ecosystem" title="Everything you need to move a good idea forward" />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {MODULES.map((m) => (
+              <Link key={m.title} href={m.href} className="group rounded-3xl border border-line bg-white p-6 text-ink transition-shadow hover:no-underline hover:shadow-card">
+                <span className={`grid h-12 w-12 place-items-center rounded-2xl ${m.tone}`}><m.icon className="h-6 w-6" /></span>
+                <h3 className="mt-5 text-xl font-black">{m.title}</h3>
+                <p className="mt-2 text-body">{m.body}</p>
+                <span className="mt-4 inline-flex items-center gap-1 text-sm font-black text-brand">Explore <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6 — Fundraising */}
+      <section className="container py-20">
+        <SectionTitle eyebrow="Fundraising" title="Featured fundraising campaigns" body="Every donation is confirmed by the payment provider before it counts toward a goal." href="/fundraisers" linkLabel="All fundraisers" />
+        <Block path="/campaigns?pageSize=3&sort=trending" render={(items: any[]) => <Grid>{items.map((c) => <CampaignCard key={c.id} c={c} />)}</Grid>}
+          empty={<Empty title="No live fundraisers yet" action={<Link href="/create" className="btn-primary">Start a fundraiser</Link>} />} />
+      </section>
+
+      {/* 7 — Innovation (distinct visual treatment) */}
+      <section className="bg-sky-50/60 py-20">
+        <div className="container">
+          <SectionTitle eyebrow="Innovation Hub" title="Innovative ideas worth supporting" body="Founders share what they’re building and what help they need — mentorship, testing, partners or introductions." href="/innovations" linkLabel="Browse ideas" />
+          <Block path="/innovations?pageSize=3&sort=trending" render={(items: any[]) => <Grid>{items.map((i) => <InnovationCard key={i.id} i={i} />)}</Grid>}
+            empty={<Empty title="No published ideas yet" action={<Link href="/innovations/new" className="btn-primary">Submit an idea</Link>} />} />
+        </div>
+      </section>
+
+      {/* 8 — Projects */}
+      <section className="container py-20">
+        <SectionTitle eyebrow="Projects & development" title="Featured development projects" body="Budgets, milestones and funding gaps in the open. Funding status is calculated from recorded funds — never typed in." href="/projects" linkLabel="All projects" />
+        <Block path="/projects?pageSize=3" render={(items: any[]) => <Grid>{items.map((p) => <ProjectCard key={p.id} p={p} />)}</Grid>}
+          empty={<Empty title="No published projects yet" action={<Link href="/projects/new" className="btn-primary">Create a project</Link>} />} />
+      </section>
+
+      {/* 9 — Opportunities */}
+      <section className="bg-amber-50/50 py-20">
+        <div className="container">
+          <SectionTitle eyebrow="Funding discovery" title="Funding opportunities closing soon" body="Grants, accelerators, fellowships and challenges — each with its source and deadline. Confirm details with the provider before applying." href="/opportunities" linkLabel="All opportunities" />
+          <Block path="/opportunities?pageSize=3&sort=deadline" render={(items: any[]) => <Grid>{items.map((o) => <OpportunityCard key={o.id} o={o} />)}</Grid>}
+            empty={<Empty title="No open opportunities right now" body="Save searches in your dashboard and check back." />} />
+        </div>
+      </section>
+
+      {/* 10 — Experts and partners (distinct facilitation section) */}
+      <section className="bg-ink py-20 text-white">
+        <div className="container grid gap-12 lg:grid-cols-[1fr_1.4fr]">
+          <div>
+            <p className="text-sm font-black uppercase tracking-wider text-brand-light">Facilitation & services</p>
+            <h2 className="h-section mt-2">Find experts and partners</h2>
+            <p className="mt-3 text-lg text-neutral-300">Describe what you need — a software team, an M&amp;E consultant, a supplier, a mentor. A {BRAND} facilitator reviews your request, suggests matches and makes introductions.</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href="/partners/request" className="btn-primary hover:no-underline">Request a partner</Link>
+              <Link href="/providers" className="btn border border-white/30 text-white hover:bg-white hover:text-ink hover:no-underline">Browse providers</Link>
             </div>
+          </div>
+          <div className="text-ink">
+            <Block path="/providers?pageSize=4" render={(items: any[]) => <Grid cols={2}>{items.map((p) => <ProviderCard key={p.id} p={p} />)}</Grid>}
+              empty={<Empty title="No service providers listed yet" action={<Link href="/dashboard/provider" className="btn-primary">List your services</Link>} />} />
+          </div>
+        </div>
+      </section>
+
+      {/* 11 — How it works */}
+      <section className="container py-20">
+        <SectionTitle eyebrow="How it works" title={`How ${BRAND} works`} href="/how-it-works" linkLabel="Full guide" />
+        <div className="grid gap-5 md:grid-cols-4">
+          {[
+            ['Create your account', 'One account for everything. Pick the account types that fit you — individual, founder, NGO, business, mentor, provider.'],
+            ['Share what you’re doing', 'Start a fundraiser, publish an idea or plan a project. Our moderators review it before it goes public.'],
+            ['Connect and get support', 'Receive donations, mentorship offers, partner proposals and introductions — all tracked in your dashboard.'],
+            ['Show your impact', 'Post updates, milestones and expense records so supporters can see exactly what happened.'],
+          ].map(([t, b], i) => (
+            <div key={t} className="rounded-2xl border border-line p-6"><span className="text-3xl font-black text-brand">0{i + 1}</span><h3 className="mt-3 text-lg font-black">{t}</h3><p className="mt-2 text-sm text-body">{b}</p></div>
           ))}
         </div>
       </section>
 
-      <section id="stories" className="py-[clamp(64px,9vw,112px)]">
-        <Reveal className="container flex flex-wrap items-center gap-12">
-          <div data-reveal className="h-[460px] flex-[1_1_420px] overflow-hidden rounded-3xl"><Cover alt="Success story" label="Success story photo" /></div>
-          <div data-reveal className="flex flex-[1_1_380px] flex-col gap-[18px]">
-            <div className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-brand">Success story</div>
-            <blockquote className="text-pretty text-[clamp(26px,3vw,36px)] font-black leading-tight">
-              &ldquo;We needed $80,000 for Leo&apos;s treatment. 2,300 strangers made it happen in 19 days.&rdquo;
-            </blockquote>
-            <p className="text-base leading-relaxed text-body">Carla shared her son&apos;s story with friends and family. Within a week, it had reached supporters in 31 countries. Leo finished his last round of therapy in March.</p>
-            <div className="flex flex-wrap gap-8">
-              {[['$112,400', 'raised'], ['2,318', 'supporters'], ['19 days', 'to goal']].map(([v, l]) => (
-                <div key={l}><div className="text-[26px] font-black">{v}</div><div className="text-sm text-muted">{l}</div></div>
-              ))}
-            </div>
-          </div>
-        </Reveal>
-      </section>
-
-      <section className="bg-cream py-[clamp(56px,8vw,96px)]">
-        <Reveal className="container flex flex-col gap-8">
-          <h2 data-reveal className="h-section text-center">From our community</h2>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-5">
-            {TESTIMONIALS.map((t) => (
-              <figure key={t.n} data-reveal className="flex flex-col gap-5 rounded-[20px] bg-white p-7">
-                <blockquote className="flex-1 text-[17px] font-semibold leading-relaxed">&ldquo;{t.q}&rdquo;</blockquote>
-                <figcaption className="flex items-center gap-3">
-                  <span className="grid h-11 w-11 place-items-center rounded-full bg-brand-soft font-black text-brand">{t.n[0]}</span>
-                  <div><div className="font-extrabold">{t.n}</div><div className="text-[13px] text-muted">{t.r}</div></div>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </Reveal>
-      </section>
-
-      <section id="nonprofits" className="py-[clamp(64px,9vw,112px)]">
-        <Reveal className="container flex flex-col gap-8">
-          <div data-reveal className="flex flex-wrap items-end justify-between gap-4">
-            <h2 className="h-section">Featured nonprofits</h2>
-            <p className="text-[15px] text-muted">Every nonprofit is verified before it can receive donations.</p>
-          </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
-            {NONPROFITS.map((n) => (
-              <div key={n.n} data-reveal className="flex flex-col gap-3.5 rounded-2xl border border-line p-[22px]">
-                <div className="h-14 w-14 overflow-hidden rounded-xl"><Cover alt={`${n.n} logo`} /></div>
-                <div><div className="text-[17px] font-black">{n.n}</div><div className="mt-1 text-sm text-muted">{n.d}</div></div>
-                <div className="flex items-center gap-1.5 text-[13px] font-extrabold text-success"><BadgeCheck className="h-4 w-4" />Verified nonprofit</div>
-                <Link href={`/explore?q=${encodeURIComponent(n.q)}`} className="btn-outline py-2.5 text-sm hover:no-underline">Donate</Link>
+      {/* 12 — Impact statistics (live, never invented) */}
+      <section className="bg-brand-soft py-16">
+        <div className="container">
+          <h2 className="text-2xl font-black">Activity on {BRAND}</h2>
+          <p className="mt-1 text-sm text-body">Live figures from this platform’s records.</p>
+          {stats.loading ? <Loading /> : stats.error ? <ErrorState error={stats.error} onRetry={stats.reload} /> : stats.data && (
+            <>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <BigStat label="Confirmed by payment providers" value={money(stats.data.providerConfirmedCents)} />
+                <BigStat label="Live fundraisers" value={compact(stats.data.campaigns)} />
+                <BigStat label="Donation records" value={compact(stats.data.donations)} />
+                <BigStat label="Total shown on campaign pages" value={money(stats.data.raisedCents)} />
               </div>
-            ))}
+              {stats.data.demoCampaigns > 0 && <p className="mt-4 text-sm font-bold text-amber-800">{stats.data.demoCampaigns} of the live fundraisers are fictional demo campaigns; their totals are sample data and are not included in the provider-confirmed figure.</p>}
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* 13 — Featured organizations */}
+      <section className="container py-20">
+        <SectionTitle eyebrow="Organizations" title="Featured organizations" body="NGOs, schools, companies and funders working on Givora. Verified badges are granted only after document review." href="/organizations" linkLabel="All organizations" />
+        <Block path="/organizations?pageSize=4" render={(items: any[]) => <Grid cols={4}>{items.map((o) => <OrgCard key={o.id} o={o} />)}</Grid>}
+          empty={<Empty title="No organizations yet" />} />
+      </section>
+
+      {/* 14 — Success stories: completed projects only */}
+      <section className="bg-surface py-20">
+        <div className="container">
+          <SectionTitle eyebrow="Success stories" title="Projects that reached the finish line" body="Stories here come from projects marked completed, with their published updates and impact reports." />
+          {completed.loading ? <Loading /> : completed.data?.items.length ? <Grid>{completed.data.items.map((p) => <ProjectCard key={p.id} p={p} />)}</Grid> : (
+            <Empty title="No completed projects to show yet" body="When projects finish and publish their impact reports, their stories will appear here." action={<Link href="/projects" className="btn-ghost">See active projects</Link>} />
+          )}
+        </div>
+      </section>
+
+      {/* 15 — Community testimonials: consent-based, none invented */}
+      <section className="container py-20">
+        <div className="grid items-center gap-10 rounded-3xl border border-line p-8 md:grid-cols-[1fr_1fr] md:p-12">
+          <div>
+            <p className="text-sm font-black uppercase tracking-wider text-brand">Community voices</p>
+            <h2 className="h-section mt-2">Your story could be the first one here</h2>
+            <p className="mt-3 text-body">We only publish testimonials from real members, with their written permission. We don’t write them for you, and we don’t show made-up quotes.</p>
           </div>
-        </Reveal>
+          <div className="flex flex-col items-start gap-3 rounded-2xl bg-surface p-6">
+            <Users className="h-7 w-7 text-brand" />
+            <p className="font-extrabold">Used {BRAND} to raise funds, find a mentor or land a partner?</p>
+            <Link href="/contact?topic=story" className="btn-primary hover:no-underline">Share your experience</Link>
+          </div>
+        </div>
       </section>
 
-      <section className="pb-[clamp(64px,9vw,112px)]">
-        <Reveal className="mx-auto flex max-w-[820px] flex-col gap-6 px-6" stagger={0.05}>
-          <h2 data-reveal className="h-section text-center">Questions, answered</h2>
-          <Faq items={FAQS} />
-        </Reveal>
+      {/* 16 — Become a partner */}
+      <section className="container pb-20">
+        <div className="grid gap-8 overflow-hidden rounded-3xl bg-gradient-to-br from-brand to-brand-hover p-8 text-white md:grid-cols-[1.4fr_1fr] md:p-12">
+          <div>
+            <h2 className="h-section">Become a partner</h2>
+            <p className="mt-3 max-w-xl text-lg text-white/90">Companies, foundations and institutions can sponsor projects, publish opportunities, run challenges and offer services — with clear, auditable records.</p>
+          </div>
+          <div className="flex flex-col justify-center gap-3">
+            <Link href="/organizations/new" className="btn bg-white text-ink hover:bg-brand-light hover:no-underline">Register an organization</Link>
+            <Link href="/pricing" className="btn border border-white/60 text-white hover:bg-white/10 hover:no-underline">See plans</Link>
+          </div>
+        </div>
       </section>
 
-      <section className="pb-[clamp(64px,9vw,112px)]">
-        <Reveal className="container"><Newsletter /></Reveal>
+      {/* 17 — FAQ */}
+      <section className="bg-surface py-20">
+        <div className="container grid gap-10 lg:grid-cols-[1fr_1.6fr]">
+          <div><SectionTitle eyebrow="FAQ" title="Questions, answered" /><p className="text-body">More in the <Link href="/help" className="font-extrabold text-brand">Help Center</Link>.</p></div>
+          <Faq items={FAQ} />
+        </div>
+      </section>
+
+      {/* 18 — Newsletter */}
+      <section className="container py-16">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-3xl border border-line p-8 md:flex-row md:items-center">
+          <div><h2 className="text-2xl font-black">New opportunities and stories, monthly</h2><p className="text-body">One email a month. No spam.</p></div>
+          <Newsletter />
+        </div>
       </section>
     </>
   );
+}
+
+function BigStat({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-2xl bg-white p-5"><p className="text-3xl font-black">{value}</p><p className="mt-1 flex items-center gap-1 text-sm font-bold text-muted"><BadgeCheck className="h-4 w-4 text-brand" />{label}</p></div>;
 }

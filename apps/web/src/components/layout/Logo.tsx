@@ -1,13 +1,14 @@
 import Link from 'next/link';
-import { Heart } from 'lucide-react';
 import { BRAND } from '@/lib/config';
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
-    <Link href="/" className="flex shrink-0 items-center gap-2 hover:no-underline">
-      <span className="grid h-[30px] w-[30px] place-items-center rounded-[9px] bg-brand">
-        <Heart className="h-[17px] w-[17px] fill-white text-white" />
-      </span>
+    <Link href="/" className="flex shrink-0 items-center gap-2 hover:no-underline" aria-label={`${BRAND} home`}>
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden>
+        <rect width="32" height="32" rx="9" fill="#FF1493" />
+        <path d="M22 11.5a7 7 0 1 0 1.6 7.5H16" stroke="white" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <circle cx="23" cy="10" r="2.2" fill="white" />
+      </svg>
       <span className={`text-[22px] font-black tracking-tight ${light ? 'text-white' : 'text-ink'}`}>{BRAND}</span>
     </Link>
   );

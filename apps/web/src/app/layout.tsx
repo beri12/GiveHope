@@ -4,28 +4,31 @@ import './globals.css';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { ToastProvider } from '@/components/ui/Toast';
-import { BRAND } from '@/lib/config';
+import { AuthProvider } from '@/lib/auth';
+import { BRAND, TAGLINE } from '@/lib/config';
 
 const nunito = Nunito({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800', '900'], variable: '--font-nunito' });
 
 export const metadata: Metadata = {
-  title: { default: `${BRAND} — Together, we can make a difference`, template: `%s · ${BRAND}` },
-  description: 'Start a fundraiser, support a cause, and help people turn hope into real impact.',
+  title: { default: `${BRAND} — ${TAGLINE}`, template: `%s · ${BRAND}` },
+  description: 'Discover opportunities, fund meaningful causes, develop innovative projects, and connect with the people who can turn ideas into impact.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={nunito.variable}>
       <head>
-        {/* Marks JS as available so [data-reveal] elements start hidden for GSAP */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
       </head>
       <body className="font-sans">
-        <ToastProvider>
-          <Header />
-          <main className="min-h-[70vh]">{children}</main>
-          <Footer />
-        </ToastProvider>
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">Skip to content</a>
+        <AuthProvider>
+          <ToastProvider>
+            <Header />
+            <main id="main" className="min-h-[70vh]">{children}</main>
+            <Footer />
+          </ToastProvider>
+        </AuthProvider>
       </body>
     </html>
   );

@@ -13,6 +13,9 @@ import { CreateDonationDto, ReviewWithdrawalDto, WithdrawalDto } from './dto/don
 /** Looks like a full account/card number: 8+ consecutive digits. */
 const LOOKS_LIKE_ACCOUNT = /\d[\d\s-]{7,}\d/;
 
+/** Receipts are reachable by payment id alone, so the email is masked: "jo***@example.com". */
+const maskEmail = (e: string) => { const [u, dom] = e.split('@'); return `${u.slice(0, 2)}***@${dom ?? ''}`; };
+
 @Injectable()
 export class DonationsService {
   constructor(
@@ -121,7 +124,7 @@ export class DonationsService {
     if (!p || !['SUCCEEDED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(p.status)) throw new NotFoundException('Receipt not available');
     const d = p.donation;
     return {
-      receiptNumber: d.receiptNumber, date: d.succeededAt ?? d.createdAt, donorName: d.donorName, donorEmail: d.donorEmail,
+      receiptNumber: d.receiptNumber, date: d.succeededAt ?? d.createdAt, donorName: d.donorName, donorEmail: maskEmail(d.donorEmail),
       amountCents: d.amountCents, tipCents: d.tipCents, refundedCents: d.refundedCents, currency: d.currency, status: d.status,
       provider: p.provider, testMode: this.payments.available().find((x) => x.key === p.provider)?.testMode ?? false,
       campaign: { title: d.campaign.title, slug: d.campaign.slug, recipient: d.campaign.organization?.name ?? d.campaign.organizer.name },

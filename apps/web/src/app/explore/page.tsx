@@ -1,13 +1,7 @@
+'use client';
+
 import { Suspense } from 'react';
-import type { Metadata } from 'next';
-import { ExploreClient } from './ExploreClient';
+import { SearchResults } from '@/components/SearchResults';
+import { Loading } from '@/components/ui';
 
-export const metadata: Metadata = { title: 'Explore fundraisers' };
-
-export default function ExplorePage() {
-  return (
-    <Suspense fallback={<div className="container py-16 text-muted">Loading…</div>}>
-      <ExploreClient />
-    </Suspense>
-  );
-}
+export default function Explore() { return <Suspense fallback={<Loading />}><SearchResults eyebrow="Explore" title="Explore everything" /></Suspense>; }

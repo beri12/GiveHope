@@ -7,13 +7,14 @@ const config: Config = {
     extend: {
       colors: {
         brand: { DEFAULT: '#FF1493', hover: '#E60083', light: '#FFE4F1', soft: '#FFF0F7', ink: '#B0005B' },
+        surface: '#F8F8F8',
         cream: '#FBF8F3',
         sand: '#F4EEE2',
         ink: '#171717',
         muted: '#737373',
         body: '#525252',
         line: '#EEEEEE',
-        footer: '#1F1611',
+        footer: '#141414',
         success: '#16A34A',
         warning: '#F59E0B',
         error: '#DC2626',

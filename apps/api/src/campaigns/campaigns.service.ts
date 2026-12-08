@@ -30,7 +30,7 @@ export class CampaignsService {
       status: 'ACTIVE',
       deletedAt: null,
       ...(category ? { category } : {}),
-      ...(verified === 'true' ? { verified: true } : {}),
+      ...(verified === 'true' ? { verificationStatus: 'VERIFIED' } : {}),
       ...(region && region !== 'Anywhere' ? { region } : {}),
       ...(q ? {
         OR: [
