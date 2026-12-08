@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body { @apply bg-white text-ink; }
+  a { @apply transition-colors; }
+  input, select, textarea { @apply outline-none; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { @apply ring-2 ring-brand; }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 py-3.5 font-extrabold transition-colors disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-primary { @apply btn bg-brand text-white hover:bg-brand-hover; }
+  .btn-outline { @apply btn border border-ink bg-white text-ink hover:bg-ink hover:text-white; }
+  .btn-ghost { @apply btn border border-line bg-white text-ink hover:border-ink; }
+  .btn-dark { @apply btn bg-ink text-white hover:bg-black; }
+  .field { @apply w-full rounded-xl border border-neutral-200 px-3.5 py-3 text-base font-medium placeholder:text-neutral-400; }
+  .label { @apply flex flex-col gap-1.5 text-sm font-extrabold; }
+  .h-section { @apply text-[clamp(30px,4vw,44px)] font-black tracking-tight; }
+  .chip { @apply whitespace-nowrap rounded-full border px-4 py-2 text-sm font-extrabold transition-colors; }
+}
+
+/* GSAP: hide reveal targets until animated (only when JS is running) */
+.js [data-reveal] { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .js [data-reveal] { opacity: 1 !important; transform: none !important; } }

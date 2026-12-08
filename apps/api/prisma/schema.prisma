@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  SUSPENDED
+}
+
+enum Category {
+  MEDICAL
+  EDUCATION
+  EMERGENCY
+  FAMILY
+  COMMUNITY
+  NONPROFIT
+  ENVIRONMENT
+  ANIMALS
+  BUSINESS
+  SOCIAL_CAUSES
+}
+
+enum DonationStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id               String     @id @default(cuid())
+  email            String     @unique
+  passwordHash     String
+  name             String
+  avatarUrl        String?
+  role             Role       @default(USER)
+  refreshTokenHash String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  campaigns        Campaign[]
+  donations        Donation[]
+}
+
+model Campaign {
+  id             String         @id @default(cuid())
+  slug           String         @unique
+  title          String
+  summary        String
+  story          String         @db.Text
+  category       Category
+  location       String
+  region         String
+  goalCents      Int
+  raisedCents    Int            @default(0)
+  supporterCount Int            @default(0)
+  shareCount     Int            @default(0)
+  coverUrl       String?
+  videoUrl       String?
+  gallery        String[]       @default([])
+  verified       Boolean        @default(false)
+  status         CampaignStatus @default(ACTIVE)
+  endsAt         DateTime?
+  organizerId    String
+  organizer      User           @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  donations      Donation[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([category])
+  @@index([status])
+  @@index([region])
+}
+
+model Donation {
+  id          String         @id @default(cuid())
+  amountCents Int
+  tipCents    Int            @default(0)
+  currency    String         @default("usd")
+  anonymous   Boolean        @default(false)
+  message     String?
+  donorName   String
+  donorEmail  String
+  status      DonationStatus @default(PENDING)
+  provider    String         @default("stub")
+  providerRef String?
+  campaignId  String
+  campaign    Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt   DateTime       @default(now())
+
+  @@index([campaignId, createdAt])
+  @@index([userId])
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
