@@ -25,7 +25,7 @@ export class ProvidersController {
   addListing(@CurrentUser() u: AuthUser, @Body() d: dto.ListingDto) { return this.svc.addListing(u, d); }
 
   @Patch('me/listings/:id') @UseGuards(JwtAuthGuard) @ApiBearerAuth()
-  updateListing(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() d: dto.ListingDto) { return this.svc.updateListing(u, id, d); }
+  updateListing(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body() d: dto.UpdateListingDto) { return this.svc.updateListing(u, id, d); }
 
   @Delete('me/listings/:id') @UseGuards(JwtAuthGuard) @ApiBearerAuth()
   removeListing(@CurrentUser() u: AuthUser, @Param('id') id: string) { return this.svc.removeListing(u, id); }

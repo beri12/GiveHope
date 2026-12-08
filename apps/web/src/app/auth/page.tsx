@@ -8,15 +8,9 @@ import { useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/api';
 import { Field, InlineError, Loading } from '@/components/ui';
 import { Logo } from '@/components/layout/Logo';
+import { ACCOUNT_TYPES } from '@/lib/categories';
 
-const TYPES: [string, string, string][] = [
-  ['FOUNDER', 'Founder or innovator', 'Publish ideas and build projects'],
-  ['NGO', 'NGO or nonprofit', 'Run campaigns and programmes'],
-  ['BUSINESS', 'Business', 'Sponsor, partner and run CSR'],
-  ['MENTOR', 'Mentor', 'Support founders with your experience'],
-  ['SERVICE_PROVIDER', 'Service provider', 'Offer professional services'],
-  ['INVESTOR', 'Investor', 'Discover ventures (information only)'],
-];
+const TYPES = ACCOUNT_TYPES;
 
 function AuthInner() {
   const sp = useSearchParams();

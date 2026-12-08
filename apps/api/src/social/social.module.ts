@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { JwtAuthGuard, OptionalJwtAuthGuard, PermissionsGuard } from '../auth/guards';
 import { AuthUser, CurrentUser, RequirePermissions, can } from '../auth/decorators';
 import { AuditService } from '../platform/audit.service';
+import { withSubjects } from '../common/subjects';
 
 const COMMENTABLE: SubjectType[] = ['CAMPAIGN', 'INNOVATION', 'PROJECT'];
 const FOLLOWABLE: SubjectType[] = ['CAMPAIGN', 'INNOVATION', 'PROJECT', 'ORGANIZATION', 'OPPORTUNITY'];
@@ -119,8 +120,8 @@ export class SocialController {
   }
 
   @Get('follows/mine') @UseGuards(JwtAuthGuard) @ApiBearerAuth()
-  myFollows(@CurrentUser() user: AuthUser) {
-    return this.prisma.follow.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'desc' } });
+  async myFollows(@CurrentUser() user: AuthUser) {
+    return withSubjects(this.prisma, await this.prisma.follow.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'desc' } }));
   }
 
   /** Anyone may report; signed-in reporters are recorded. */
@@ -131,8 +132,8 @@ export class SocialController {
   }
 
   @Get('reports') @UseGuards(JwtAuthGuard, PermissionsGuard) @RequirePermissions('reports.manage') @ApiBearerAuth()
-  reports(@Query('status') status?: ReportStatus) {
-    return this.prisma.report.findMany({ where: status ? { status } : { status: { in: ['OPEN', 'REVIEWING'] } }, orderBy: { createdAt: 'asc' }, take: 200 });
+  async reports(@Query('status') status?: ReportStatus) {
+    return withSubjects(this.prisma, await this.prisma.report.findMany({ where: status ? { status } : { status: { in: ['OPEN', 'REVIEWING'] } }, orderBy: { createdAt: 'asc' }, take: 200 }));
   }
 
   @Patch('reports/:id') @UseGuards(JwtAuthGuard, PermissionsGuard) @RequirePermissions('reports.manage') @ApiBearerAuth()

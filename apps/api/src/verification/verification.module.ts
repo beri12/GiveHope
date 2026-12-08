@@ -7,6 +7,7 @@ import { JwtAuthGuard, PermissionsGuard } from '../auth/guards';
 import { AuthUser, CurrentUser, RequirePermissions, can } from '../auth/decorators';
 import { VERIFY_PERMISSION } from '../common/rbac';
 import { orgRole } from '../common/access';
+import { withSubjects } from '../common/subjects';
 import { AuditService } from '../platform/audit.service';
 import { NotificationsService } from '../platform/notifications.service';
 
@@ -75,20 +76,28 @@ export class VerificationService {
     return { status: expired ? 'EXPIRED' : status, decidedAt: v?.decidedAt ?? null };
   }
 
-  mine(userId: string) {
-    return this.prisma.verification.findMany({
+  async mine(userId: string) {
+    const rows = await this.prisma.verification.findMany({
       where: { requesterId: userId }, orderBy: { createdAt: 'desc' },
       select: { id: true, subjectType: true, subjectId: true, status: true, decisionNote: true, decidedAt: true, createdAt: true },
     });
+    return this.withSubjects(rows);
+  }
+
+  private withSubjects<T extends { subjectType: SubjectType; subjectId: string }>(rows: T[]) {
+    return withSubjects(this.prisma, rows);
   }
 
   /** Queue filtered to the subject types the reviewer may decide. Evidence included (reviewers only). */
-  queue(user: AuthUser, status?: VerificationStatus) {
+  async queue(user: AuthUser, status?: VerificationStatus) {
     const types = VERIFIABLE.filter((t) => can(user, VERIFY_PERMISSION[t]));
-    return this.prisma.verification.findMany({
+    const rows = await this.prisma.verification.findMany({
       where: { subjectType: { in: types }, status: status ?? { in: ['PENDING', 'UNDER_REVIEW'] } },
       orderBy: { createdAt: 'asc' }, take: 200,
     });
+    const requesters = await this.prisma.user.findMany({ where: { id: { in: rows.map((r) => r.requesterId) } }, select: { id: true, name: true, email: true } });
+    const byId = new Map(requesters.map((u) => [u.id, u]));
+    return this.withSubjects(rows.map((r) => ({ ...r, requester: byId.get(r.requesterId) ?? null })));
   }
 
   async decide(user: AuthUser, id: string, dto: DecideDto) {

@@ -1,187 +1,139 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
-import clsx from 'clsx';
-import { api, ApiError, tokens } from '@/lib/api';
-import { compact, daysLeftLabel, money, shortDate, timeAgo } from '@/lib/format';
-import type { Campaign, MyDonation, PublicDonation, User } from '@/lib/types';
-import { gsap, useGSAP } from '@/lib/gsap';
-import { Cover } from '@/components/campaign/Cover';
-import { ProgressBar } from '@/components/campaign/ProgressBar';
-import { ShareActions } from '@/components/campaign/ShareActions';
-import { SITE_URL } from '@/lib/config';
+import { useApi } from '@/lib/hooks';
+import { useRequireAuth } from '@/lib/auth';
+import { daysUntil, humanize, money, shortDate, timeAgo } from '@/lib/format';
+import { Card, Loading, PageHeader, Progress, Stat, StatusBadge } from '@/components/ui';
+import { START } from '@/components/layout/Header';
 
-type Tab = 'overview' | 'fundraisers' | 'donations';
-const TABS: [Tab, string][] = [['overview', 'Overview'], ['fundraisers', 'My fundraisers'], ['donations', 'Donations made']];
+const ROLE_LABEL: Record<string, string> = {
+  INDIVIDUAL: 'Supporter', FOUNDER: 'Founder', NGO: 'NGO', BUSINESS: 'Business', MENTOR: 'Mentor', SERVICE_PROVIDER: 'Service provider', INVESTOR: 'Investor',
+};
 
-export default function DashboardPage() {
-  const router = useRouter();
-  const [tab, setTab] = useState<Tab>('overview');
-  const [me, setMe] = useState<User | null>(null);
-  const [mine, setMine] = useState<Campaign[]>([]);
-  const [gifts, setGifts] = useState<MyDonation[]>([]);
-  const [recent, setRecent] = useState<PublicDonation[]>([]);
-  const [daily, setDaily] = useState<{ date: string; amountCents: number }[]>([]);
-  const chart = useRef<HTMLDivElement>(null);
+export default function DashboardHome() {
+  const { user, ready, can } = useRequireAuth();
+  const on = (p: string) => (user ? p : null);
+  const campaigns = useApi<any[]>(on('/campaigns/mine'));
+  const ideas = useApi<any[]>(on('/innovations/mine'));
+  const projects = useApi<any[]>(on('/projects/mine'));
+  const apps = useApi<any[]>(on('/applications'));
+  const partnerships = useApi<any[]>(on('/partnerships/mine'));
+  const collabs = useApi<any[]>(on('/collaborations/mine'));
+  const notes = useApi<any[]>(on('/notifications?unread=true'));
+  if (!ready || !user) return <Loading />;
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const [u, m, g] = await Promise.all([api.me(), api.myCampaigns(), api.myDonations()]);
-        setMe(u); setMine(m); setGifts(g);
-        const active = m.find((c) => c.status === 'ACTIVE');
-        if (active) {
-          const [r, d] = await Promise.all([api.campaignDonations(active.id), api.campaignDaily(active.id)]);
-          setRecent(r.slice(0, 5)); setDaily(d);
-        }
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 401) { tokens.clear(); router.replace('/auth?next=/dashboard'); }
-      }
-    })();
-  }, [router]);
-
-  useGSAP(() => {
-    if (!chart.current) return;
-    gsap.from(chart.current.children, { scaleY: 0, transformOrigin: 'bottom', duration: 0.7, ease: 'power3.out', stagger: 0.03 });
-  }, { dependencies: [daily, tab] });
-
-  const active = mine.find((c) => c.status === 'ACTIVE');
-  const max = Math.max(1, ...daily.map((d) => d.amountCents));
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-
-  if (!me) return <div className="container py-16 text-muted">Loading…</div>;
+  const r = new Set(user.roles);
+  const types = user.roles.filter((x) => ROLE_LABEL[x]);
+  const todo: { label: string; href: string }[] = [];
+  campaigns.data?.filter((c) => c.status === 'REJECTED').forEach((c) => todo.push({ label: `Fundraiser “${c.title}” needs changes`, href: `/dashboard/fundraising/${c.id}` }));
+  campaigns.data?.filter((c) => c.status === 'DRAFT').forEach((c) => todo.push({ label: `Finish and submit “${c.title}”`, href: `/dashboard/fundraising/${c.id}` }));
+  ideas.data?.filter((i) => i._count?.supportRequests > 0).forEach((i) => todo.push({ label: `${i._count.supportRequests} new support offer(s) on “${i.title}”`, href: `/dashboard/innovations/${i.id}` }));
+  ideas.data?.filter((i) => ['DRAFT', 'REJECTED'].includes(i.status)).forEach((i) => todo.push({ label: i.status === 'DRAFT' ? `Finish idea “${i.title}”` : `Idea “${i.title}” needs changes`, href: `/dashboard/innovations/${i.id}` }));
+  projects.data?.filter((p) => p.pendingInterests > 0).forEach((p) => todo.push({ label: `${p.pendingInterests} interest request(s) on “${p.title}”`, href: `/dashboard/projects/${p.id}` }));
+  partnerships.data?.filter((p) => p.direction === 'incoming' && p.status === 'REQUESTED').forEach((p) => todo.push({ label: `Partnership request: ${p.title}`, href: '/dashboard/partnerships' }));
+  apps.data?.filter((a) => ['PREPARING', 'INTERESTED'].includes(a.status) && a.deadline && (daysUntil(a.deadline) ?? 99) <= 14 && (daysUntil(a.deadline) ?? -1) >= 0)
+    .forEach((a) => todo.push({ label: `Deadline in ${daysUntil(a.deadline)} days: ${a.opportunity.title}`, href: '/dashboard/opportunities' }));
+  collabs.data?.filter((c) => c.status === 'ACTIVE').forEach((c) => todo.push({ label: `Active collaboration: ${c.title}`, href: `/collaborations/${c.id}` }));
 
   return (
-    <div className="min-h-[80vh] bg-cream pb-24 pt-8">
-      <div className="container flex flex-wrap items-start gap-7">
-        <aside className="flex max-w-full flex-[1_1_220px] flex-col gap-4">
-          <div className="flex items-center gap-3 p-1">
-            <span className="grid h-12 w-12 place-items-center rounded-full bg-brand-soft text-lg font-black text-brand">{me.name[0]}</span>
-            <div><div className="font-black">{me.name}</div><div className="text-[13px] text-muted">Member since {new Date(me.createdAt).getFullYear()}</div></div>
-          </div>
-          <nav className="flex flex-wrap gap-1 md:flex-col">
-            {TABS.map(([k, l]) => (
-              <button key={k} onClick={() => setTab(k)}
-                className={clsx('whitespace-nowrap rounded-xl px-3.5 py-2.5 text-left text-[15px] font-extrabold', tab === k ? 'bg-white text-brand' : 'text-ink hover:bg-white/60')}>
-                {l}
-              </button>
+    <>
+      <PageHeader
+        tone="soft"
+        eyebrow={types.length ? types.map((t) => ROLE_LABEL[t]).join(' · ') : 'Member'}
+        title={`Welcome back, ${user.name.split(' ')[0]}`}
+        body="Everything you are building, funding and supporting on Givora."
+        actions={<Link href="/start" className="btn-primary hover:no-underline">Start Something</Link>}
+      />
+      <div className="container space-y-8 py-8">
+        {can('admin.access') && (
+          <Card className="flex flex-wrap items-center justify-between gap-3 bg-ink text-white">
+            <p className="font-bold">You have staff access ({user.roles.filter((x) => !ROLE_LABEL[x]).map(humanize).join(', ')}).</p>
+            <Link href="/admin" className="btn bg-white text-ink hover:no-underline">Open admin console</Link>
+          </Card>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label="Raised across your fundraisers" value={money(user.stats?.raisedCents ?? 0)} hint="Confirmed donations only" />
+          <Stat label="Active fundraisers" value={user.stats?.activeCampaigns ?? 0} />
+          <Stat label="Ideas & projects" value={(ideas.data?.length ?? 0) + (projects.data?.length ?? 0)} />
+          <Stat label="Unread notifications" value={notes.data?.length ?? 0} />
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+          <Card>
+            <h2 className="mb-3 text-lg font-black">Needs your attention</h2>
+            {todo.length === 0 ? <p className="text-sm text-muted">Nothing waiting on you right now.</p> : (
+              <ul className="divide-y divide-line">{todo.slice(0, 10).map((t, i) => <li key={i}><Link href={t.href} className="block py-2.5 text-sm font-bold text-ink">{t.label} →</Link></li>)}</ul>
+            )}
+          </Card>
+          <Card>
+            <h2 className="mb-3 text-lg font-black">Recent notifications</h2>
+            {!notes.data?.length ? <p className="text-sm text-muted">You are all caught up.</p> : (
+              <ul className="space-y-2">{notes.data.slice(0, 5).map((n) => <li key={n.id} className="text-sm"><Link href={n.link?.startsWith('/') ? n.link : '/notifications'} className="font-bold text-ink">{n.title}</Link><span className="block text-xs text-muted">{timeAgo(n.createdAt)}</span></li>)}</ul>
+            )}
+            <Link href="/notifications" className="mt-3 inline-block text-sm font-extrabold">All notifications</Link>
+          </Card>
+        </div>
+
+        {(campaigns.data?.length ?? 0) > 0 && (
+          <Section title="Your fundraisers" href="/dashboard/fundraising">
+            {campaigns.data!.slice(0, 3).map((c) => (
+              <Link key={c.id} href={`/dashboard/fundraising/${c.id}`} className="block rounded-2xl border border-line p-4 text-ink hover:border-ink hover:no-underline">
+                <div className="flex items-start justify-between gap-2"><p className="font-extrabold">{c.title}</p><StatusBadge status={c.status} /></div>
+                <p className="mt-2 text-sm"><b>{money(c.raisedCents, c.currency)}</b> <span className="text-muted">of {money(c.goalCents, c.currency)}</span></p>
+                <Progress pct={c.pct} className="mt-2" />
+              </Link>
             ))}
-          </nav>
-          <Link href="/create" className="btn-primary py-3 hover:no-underline">New fundraiser</Link>
-          <button onClick={() => { api.logout(); router.push('/'); }} className="text-left text-sm font-bold text-muted hover:text-ink">Sign out</button>
-        </aside>
+          </Section>
+        )}
 
-        <div className="flex min-w-0 flex-[4_1_560px] flex-col gap-5">
-          {tab === 'overview' && (
-            <>
-              <h1 className="text-[32px] font-black tracking-tight">{greeting}, {me.name.split(' ')[0]}</h1>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3.5">
-                {[
-                  ['Total raised', money(me.stats?.raisedCents ?? 0)],
-                  ['Supporters', compact(me.stats?.supporters ?? 0)],
-                  ['Shares', compact(me.stats?.shares ?? 0)],
-                ].map(([l, v]) => (
-                  <div key={l} className="rounded-[18px] bg-white p-5">
-                    <div className="text-sm font-bold text-muted">{l}</div>
-                    <div className="mt-1.5 text-[30px] font-black tracking-tight">{v}</div>
-                  </div>
-                ))}
-              </div>
+        {(ideas.data?.length ?? 0) + (projects.data?.length ?? 0) > 0 && (
+          <Section title="Ideas and projects" href="/dashboard/projects">
+            {[...(ideas.data ?? []).map((i) => ({ ...i, kind: 'Idea', href: `/dashboard/innovations/${i.id}` })), ...(projects.data ?? []).map((p) => ({ ...p, kind: 'Project', href: `/dashboard/projects/${p.id}` }))].slice(0, 6).map((x) => (
+              <Link key={x.href} href={x.href} className="block rounded-2xl border border-line p-4 text-ink hover:border-ink hover:no-underline">
+                <p className="text-xs font-extrabold uppercase tracking-wide text-muted">{x.kind} · {humanize(x.stage)}</p>
+                <div className="mt-1 flex items-start justify-between gap-2"><p className="font-extrabold">{x.title}</p><StatusBadge status={x.status} /></div>
+              </Link>
+            ))}
+          </Section>
+        )}
 
-              {active ? (
-                <>
-                  <div className="flex flex-col gap-4 rounded-[18px] bg-white p-[22px]">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="text-lg font-black">Donations, last 14 days</h2>
-                      <span className="text-[13px] font-bold text-muted">{active.title}</span>
-                    </div>
-                    <div ref={chart} className="flex h-40 items-end gap-1.5">
-                      {daily.map((d, i) => (
-                        <div key={d.date} title={`${d.date}: ${money(d.amountCents)}`}
-                          className={clsx('flex-1 rounded-t-md rounded-b-sm', i === daily.length - 1 ? 'bg-brand' : 'bg-[#FFC2DF]')}
-                          style={{ height: `${Math.max(3, (d.amountCents / max) * 100)}%` }} />
-                      ))}
-                    </div>
-                  </div>
+        {(apps.data?.length ?? 0) > 0 && (
+          <Section title="Applications you are tracking" href="/dashboard/opportunities">
+            {apps.data!.slice(0, 3).map((a) => (
+              <Link key={a.id} href="/dashboard/opportunities" className="block rounded-2xl border border-line p-4 text-ink hover:border-ink hover:no-underline">
+                <p className="font-extrabold">{a.opportunity.title}</p>
+                <p className="mt-1 flex items-center gap-2 text-sm"><StatusBadge status={a.status} />{a.deadline && <span className="text-muted">Deadline {shortDate(a.deadline)}</span>}</p>
+              </Link>
+            ))}
+          </Section>
+        )}
 
-                  <div className="flex flex-wrap items-center gap-5 rounded-[18px] bg-white p-[22px]">
-                    <div className="h-[100px] w-[140px] shrink-0 overflow-hidden rounded-xl"><Cover src={active.coverUrl} alt={active.title} /></div>
-                    <div className="flex flex-[1_1_260px] flex-col gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-extrabold text-green-700">Active</span>
-                        <span className="text-[13px] font-bold text-muted">{daysLeftLabel(active.daysLeft)}</span>
-                      </div>
-                      <div className="text-lg font-black">{active.title}</div>
-                      <ProgressBar pct={active.pct} />
-                      <div className="text-sm"><b>{money(active.raisedCents)}</b> <span className="text-muted">of {money(active.goalCents)} · {compact(active.supporterCount)} supporters</span></div>
-                    </div>
-                    <div className="flex w-full flex-col gap-2 sm:w-[260px]">
-                      <Link href={`/campaigns/${active.slug}`} className="btn-outline py-2.5 text-sm hover:no-underline">View</Link>
-                      <ShareActions variant="copy" campaignId={active.id} url={`${SITE_URL}/campaigns/${active.slug}`} title={active.title} />
-                    </div>
-                  </div>
-
-                  <div className="rounded-[18px] bg-white p-[22px]">
-                    <h2 className="mb-1.5 text-lg font-black">Recent donations</h2>
-                    {recent.map((d) => (
-                      <div key={d.id} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-soft font-black text-brand">{d.donorName[0]}</span>
-                        <div className="min-w-0 flex-1"><div className="font-extrabold">{d.donorName}</div><div className="text-[13px] text-muted">{timeAgo(d.createdAt)}</div></div>
-                        <div className="font-black">{money(d.amountCents)}</div>
-                      </div>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <div className="flex flex-col items-start gap-3 rounded-[18px] bg-white p-8">
-                  <h2 className="text-xl font-black">You don&apos;t have an active fundraiser yet</h2>
-                  <Link href="/create" className="btn-primary hover:no-underline">Start a fundraiser</Link>
-                </div>
-              )}
-            </>
-          )}
-
-          {tab === 'fundraisers' && (
-            <>
-              <h1 className="text-[32px] font-black tracking-tight">My fundraisers</h1>
-              <div className="overflow-hidden rounded-[18px] bg-white">
-                {mine.length === 0 && <p className="p-6 text-muted">No fundraisers yet.</p>}
-                {mine.map((m) => (
-                  <div key={m.id} className="flex flex-wrap items-center gap-4 border-b border-line px-[22px] py-[18px] last:border-0">
-                    <div className="flex-[2_1_240px]"><div className="font-black">{m.title}</div><div className="mt-0.5 text-[13px] text-muted">{daysLeftLabel(m.daysLeft)} · {compact(m.supporterCount)} supporters</div></div>
-                    <span className={clsx('rounded-full px-2.5 py-1 text-xs font-extrabold', m.status === 'ACTIVE' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700')}>
-                      {m.status[0] + m.status.slice(1).toLowerCase()}
-                    </span>
-                    <div className="flex flex-[1_1_160px] flex-col gap-1.5">
-                      <ProgressBar pct={m.pct} />
-                      <div className="text-[13px]"><b>{money(m.raisedCents)}</b> <span className="text-muted">of {money(m.goalCents)}</span></div>
-                    </div>
-                    <Link href={`/campaigns/${m.slug}`} className="btn-outline px-4 py-2 text-sm hover:no-underline">View</Link>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          {tab === 'donations' && (
-            <>
-              <h1 className="text-[32px] font-black tracking-tight">Donations you&apos;ve made</h1>
-              <div className="overflow-hidden rounded-[18px] bg-white">
-                {gifts.length === 0 && <p className="p-6 text-muted">No donations yet.</p>}
-                {gifts.map((g) => (
-                  <Link key={g.id} href={`/campaigns/${g.campaign.slug}`} className="flex items-center gap-4 border-b border-line px-[22px] py-4 text-ink last:border-0 hover:bg-cream hover:no-underline">
-                    <div className="min-w-0 flex-1"><div className="font-extrabold">{g.campaign.title}</div><div className="text-[13px] text-muted">{shortDate(g.createdAt)} · Receipt sent</div></div>
-                    <div className="font-black">{money(g.amountCents)}</div>
-                  </Link>
-                ))}
-              </div>
-            </>
-          )}
+        <div>
+          <h2 className="mb-3 text-lg font-black">Start something</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {START.map((s) => (
+              <Link key={s.href} href={s.href} className="rounded-2xl border border-line p-4 text-ink hover:border-brand hover:no-underline">
+                <s.icon className="h-5 w-5 text-brand" />
+                <p className="mt-2 font-extrabold">{s.label}</p>
+                <p className="text-sm text-muted">{s.body}</p>
+              </Link>
+            ))}
+          </div>
+          {(r.has('BUSINESS') || r.has('INVESTOR') || r.has('MENTOR')) && <p className="mt-4 text-sm text-muted">Looking to support others? Browse <Link href="/innovations" className="font-bold">ideas</Link>, <Link href="/projects" className="font-bold">projects seeking funding</Link> and <Link href="/partners" className="font-bold">open partner requests</Link>.</p>}
+          {r.has('SERVICE_PROVIDER') && !user.providerProfile && <p className="mt-2 text-sm">You chose “Service provider” — <Link href="/dashboard/provider" className="font-extrabold text-brand">create your provider profile</Link> to appear in the directory.</p>}
         </div>
       </div>
-    </div>
+    </>
+  );
+}
+
+function Section({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <div className="mb-3 flex items-baseline justify-between"><h2 className="text-lg font-black">{title}</h2><Link href={href} className="text-sm font-extrabold">View all</Link></div>
+      <div className="grid gap-4 md:grid-cols-3">{children}</div>
+    </section>
   );
 }

@@ -50,9 +50,9 @@ export function MultiPick({ label, value, onChange, options, max }: { label: str
 /** Lets a user publish on behalf of an organization they edit. */
 export function OrgPicker({ value, onChange, label = 'Publish on behalf of' }: { value: string; onChange: (v: string) => void; label?: string }) {
   const { user } = useAuth();
-  const orgs = (user?.organizations ?? []).filter((m) => ['OWNER', 'ADMIN', 'EDITOR'].includes(m.role));
+  const orgs = (user?.organizations ?? []).filter((m) => ['OWNER', 'ADMIN', 'EDITOR'].includes(m.memberRole));
   if (!orgs.length) return null;
-  return <Select label={label} value={value} onChange={onChange} empty="Myself" options={orgs.map((m) => [m.organization.id, m.organization.name])} />;
+  return <Select label={label} value={value} onChange={onChange} empty="Myself" options={orgs.map((m) => [m.id, m.name] as [string, string])} />;
 }
 
 export const URL_HINT = 'Paste a link (https://…). File uploads are not available on this server yet.';

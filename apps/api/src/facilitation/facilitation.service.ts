@@ -372,6 +372,7 @@ export class FacilitationService {
     const { c, isOwner, isProvider } = await this.loadCollab(user, id);
     const del = c.deliverables.find((x) => x.id === did);
     if (!del) throw new NotFoundException();
+    if (c.status !== 'ACTIVE') throw new BadRequestException('Collaboration is not active');
     if (d.status === 'ACCEPTED' && !isOwner) throw new ForbiddenException('Only the project owner accepts deliverables');
     if (d.status && d.status !== 'ACCEPTED' && !isProvider && !isOwner) throw new ForbiddenException();
     const updated = await this.prisma.collaborationDeliverable.update({ where: { id: did }, data: d });

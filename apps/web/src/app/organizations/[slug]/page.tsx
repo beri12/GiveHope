@@ -8,6 +8,7 @@ import { Avatar, Card, DemoBadge, ErrorState, Loading, StatusBadge, Verification
 import { CampaignCard, Grid } from '@/components/cards';
 import { FollowButton, ReportButton } from '@/components/social';
 import { Section } from '@/components/Detail';
+import { ProposePartnership } from '@/components/ProposePartnership';
 import { humanize, shortDate } from '@/lib/format';
 
 export default function OrgPage() {
@@ -26,7 +27,7 @@ export default function OrgPage() {
             <h1 className="mt-2 text-4xl font-black">{o.name}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-3 text-sm font-bold text-muted"><span>{humanize(o.type)}</span><span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{o.location ?? o.country}</span>{o.website && <a href={o.website} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-1"><Globe className="h-4 w-4" />Website</a>}</p>
           </div>
-          <div className="flex gap-2"><FollowButton subjectType="ORGANIZATION" subjectId={o.id} />{canEdit && <Link href={`/dashboard/organizations/${o.id}`} className="btn-dark px-4 py-2 text-sm hover:no-underline">Manage</Link>}</div>
+          <div className="flex gap-2"><FollowButton subjectType="ORGANIZATION" subjectId={o.id} />{canEdit && <Link href={`/dashboard/organizations/${o.slug}`} className="btn-dark px-4 py-2 text-sm hover:no-underline">Manage</Link>}</div>
         </div>
       </section>
       <div className="container grid gap-10 py-10 lg:grid-cols-[1.6fr_1fr]">
@@ -40,6 +41,7 @@ export default function OrgPage() {
           <ReportButton subjectType="ORGANIZATION" subjectId={o.id} />
         </div>
         <aside className="space-y-5">
+          {!o.myRole && <ProposePartnership toOrgId={o.id} name={o.name} />}
           <Card>
             <p className="text-xs font-black uppercase text-muted">Verification</p>
             <p className="mt-2 text-sm text-body">{o.verificationStatus === 'VERIFIED' ? 'A Givora reviewer has checked this organization’s registration documents.' : 'This organization has not been verified by Givora. Check its details independently before giving or partnering.'}</p>

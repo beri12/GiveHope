@@ -7,9 +7,11 @@ import { api, tokens } from './api';
 export type Me = {
   id: string; email: string; name: string; avatarUrl?: string | null;
   roles: string[]; permissions: string[]; unreadNotifications?: number;
-  profile?: { headline?: string | null; bio?: string | null; country?: string | null } | null;
-  organizations?: { role: string; organization: { id: string; slug: string; name: string; verificationStatus: string } }[];
-  providerProfile?: { id: string; slug: string } | null;
+  profile?: { headline?: string | null; bio?: string | null; country?: string | null; location?: string | null; website?: string | null; skills?: string[]; isPublic?: boolean } | null;
+  organizations?: { id: string; slug: string; name: string; type: string; verificationStatus: string; memberRole: string }[];
+  providerProfile?: { id: string; slug: string; displayName: string; verificationStatus: string } | null;
+  accountTypes?: string[];
+  stats?: { raisedCents: number; shares: number; supporters: number; activeCampaigns: number };
 };
 
 type Ctx = {

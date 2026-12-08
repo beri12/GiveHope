@@ -40,6 +40,7 @@ export class ListingDto {
   @IsOptional() @IsString() @Length(3, 3) currency?: string;
   @IsOptional() @IsBoolean() active?: boolean;
 }
+export class UpdateListingDto extends PartialType(ListingDto) {}
 
 export class RequestDto {
   @IsString() @Length(5, 160) title!: string;

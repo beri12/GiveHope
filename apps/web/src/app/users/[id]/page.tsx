@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useApi } from '@/lib/hooks';
 import { Avatar, Card, ErrorState, Loading, Tag } from '@/components/ui';
 import { MessageButton } from '@/components/social';
+import { ProposePartnership } from '@/components/ProposePartnership';
 import { humanize, money, shortDate } from '@/lib/format';
 
 export default function UserPage() {
@@ -25,7 +26,7 @@ export default function UserPage() {
           <p className="text-sm text-muted">{u.profile?.location ?? u.profile?.country}{u.profile?.country && ' · '}Member since {shortDate(u.createdAt)}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">{u.accountTypes.filter((t: string) => t !== 'INDIVIDUAL').map((t: string) => <Tag key={t}>{humanize(t)}</Tag>)}</div>
         </div>
-        <div className="w-56"><MessageButton recipientId={u.id} /></div>
+        <div className="w-64 space-y-2"><MessageButton recipientId={u.id} /><ProposePartnership toUserId={u.id} name={u.name} /></div>
       </div>
       {u.profile?.bio && <p className="mt-8 whitespace-pre-line text-body">{u.profile.bio}</p>}
       {u.profile?.skills?.length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{u.profile.skills.map((s: string) => <Tag key={s}>{s}</Tag>)}</div>}

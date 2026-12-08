@@ -35,3 +35,13 @@ export const MILESTONE_STATUSES = ['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED', 'D
 export const CURRENCIES = ['usd', 'eur', 'gbp', 'kes', 'ngn', 'ghs', 'zar', 'inr', 'cad', 'aud'];
 /** Opportunity types that only describe investment — never transacted on Givora. */
 export const INFO_ONLY_TYPES = ['INVESTMENT'];
+
+/** Account types a member can choose for themselves (admin roles are granted by staff only). */
+export const ACCOUNT_TYPES: [string, string, string][] = [
+  ['FOUNDER', 'Founder or innovator', 'Publish ideas and build projects'],
+  ['NGO', 'NGO or nonprofit', 'Run campaigns and programmes'],
+  ['BUSINESS', 'Business', 'Sponsor, partner and run CSR'],
+  ['MENTOR', 'Mentor', 'Support founders with your experience'],
+  ['SERVICE_PROVIDER', 'Service provider', 'Offer professional services'],
+  ['INVESTOR', 'Investor', 'Discover ventures (information only)'],
+];
