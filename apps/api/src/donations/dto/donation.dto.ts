@@ -1,4 +1,4 @@
-import { IsBoolean, IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsEmail, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Length, Max, MaxLength, Min } from 'class-validator';
 
 export class CreateDonationDto {
   @IsString() @IsNotEmpty()
@@ -13,7 +13,7 @@ export class CreateDonationDto {
   @IsString() @IsNotEmpty() @MaxLength(80)
   donorName!: string;
 
-  @IsEmail()
+  @IsEmail() @MaxLength(254)
   donorEmail!: string;
 
   @IsOptional() @IsBoolean()
@@ -22,10 +22,32 @@ export class CreateDonationDto {
   @IsOptional() @IsString() @MaxLength(500)
   message?: string;
 
-  @IsOptional() @IsIn(['card', 'paypal', 'apple_pay', 'bank'])
-  method?: string = 'card';
+  /** Payment provider key (see GET /payments/providers). Defaults to the first enabled provider. */
+  @IsOptional() @IsString() @MaxLength(30)
+  provider?: string;
 
-  /** Token from the payment provider's client SDK (e.g. Stripe PaymentMethod id). */
-  @IsOptional() @IsString()
-  paymentToken?: string;
+  /** Client-generated key; retrying with the same key returns the same checkout instead of charging twice. */
+  @IsOptional() @IsString() @Length(8, 100)
+  idempotencyKey?: string;
+
+  /** Legacy field from the previous UI; ignored. */
+  @IsOptional() @IsIn(['card', 'paypal', 'apple_pay', 'bank'])
+  method?: string;
+}
+
+export class WithdrawalDto {
+  @IsInt() @Min(100)
+  amountCents!: number;
+
+  /** Masked destination label only, e.g. "Bank account ••4821". Never full account numbers. */
+  @IsString() @Length(3, 80)
+  destination!: string;
+}
+
+export class ReviewWithdrawalDto {
+  @IsIn(['APPROVE', 'REJECT', 'MARK_PAID'])
+  action!: 'APPROVE' | 'REJECT' | 'MARK_PAID';
+
+  @IsOptional() @IsString() @MaxLength(500)
+  note?: string;
 }

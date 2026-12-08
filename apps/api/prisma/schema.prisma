@@ -1,3 +1,8 @@
+// Givora data model.
+// Conventions: money for payments/donations/ledger = integer minor units (cents);
+// money for budgets/proposals/opportunities = DECIMAL(14,2). Never floats.
+// Soft-deleted rows carry deletedAt and are filtered out by services.
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -7,9 +12,36 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ───────────────────────────── Enums ─────────────────────────────
+
+/// Legacy column kept for backward compatibility. ADMIN is treated as SUPER_ADMIN.
 enum Role {
   USER
   ADMIN
+}
+
+enum RoleKey {
+  INDIVIDUAL
+  FOUNDER
+  NGO
+  BUSINESS
+  MENTOR
+  SERVICE_PROVIDER
+  INVESTOR
+  SUPER_ADMIN
+  PLATFORM_ADMIN
+  CAMPAIGN_MODERATOR
+  INNOVATION_MODERATOR
+  PROJECT_MODERATOR
+  ORGANIZATION_VERIFIER
+  FINANCE_MANAGER
+  FACILITATOR
+  SUPPORT_AGENT
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
 }
 
 enum CampaignStatus {
@@ -17,6 +49,9 @@ enum CampaignStatus {
   ACTIVE
   COMPLETED
   SUSPENDED
+  PENDING_REVIEW
+  REJECTED
+  CLOSED
 }
 
 enum Category {
@@ -30,6 +65,8 @@ enum Category {
   ANIMALS
   BUSINESS
   SOCIAL_CAUSES
+  TECHNOLOGY
+  RESEARCH
 }
 
 enum DonationStatus {
@@ -37,7 +74,410 @@ enum DonationStatus {
   SUCCEEDED
   FAILED
   REFUNDED
+  PARTIALLY_REFUNDED
 }
+
+enum PaymentStatus {
+  REQUIRES_ACTION
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+enum WithdrawalStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PAID
+  CANCELED
+}
+
+enum LedgerType {
+  DONATION
+  TIP
+  PLATFORM_FEE
+  REFUND
+  WITHDRAWAL
+}
+
+enum VerificationStatus {
+  NOT_SUBMITTED
+  PENDING
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  SUSPENDED
+  EXPIRED
+}
+
+enum SubjectType {
+  USER
+  ORGANIZATION
+  CAMPAIGN
+  INNOVATION
+  PROJECT
+  OPPORTUNITY
+  SERVICE_PROVIDER
+  FACILITATION_REQUEST
+  PROPOSAL
+  COLLABORATION
+  PARTNERSHIP
+  MESSAGE
+  COMMENT
+}
+
+enum OrgType {
+  NGO
+  NONPROFIT
+  COMPANY
+  STARTUP
+  SCHOOL
+  UNIVERSITY
+  RESEARCH_INSTITUTION
+  GOVERNMENT
+  COMMUNITY
+  FOUNDATION
+  COOPERATIVE
+}
+
+enum OrgMemberRole {
+  OWNER
+  ADMIN
+  EDITOR
+  FINANCE
+  VIEWER
+}
+
+enum PublicationStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+enum Visibility {
+  PUBLIC
+  REGISTERED
+  PRIVATE
+}
+
+enum InnovationCategory {
+  AI
+  AGRITECH
+  EDTECH
+  HEALTHTECH
+  CLIMATE
+  FINTECH
+  MANUFACTURING
+  MOBILITY
+  SOFTWARE
+  CREATIVE
+  SOCIAL
+  RESEARCH
+  YOUTH
+  WOMEN_LED
+  COMMUNITY
+}
+
+enum InnovationStage {
+  CONCEPT
+  RESEARCH
+  VALIDATION
+  PROTOTYPE
+  MVP
+  EARLY_TESTING
+  PILOT
+  MARKET_READY
+  SCALING
+}
+
+enum SupportType {
+  MENTORSHIP
+  TECHNICAL
+  BUSINESS_DEVELOPMENT
+  MARKET_ACCESS
+  RESEARCH
+  FUNDING_INTRODUCTION
+  PROTOTYPE_DEVELOPMENT
+  PRODUCT_TESTING
+  MARKETING
+  DISTRIBUTION
+  COLLABORATOR
+  PARTNERSHIP
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+  COMPLETED
+}
+
+enum FollowKind {
+  FOLLOW
+  SUPPORT
+}
+
+enum ProjectCategory {
+  EDUCATION
+  HEALTHCARE
+  AGRICULTURE
+  INFRASTRUCTURE
+  COMMUNITY
+  WATER_SANITATION
+  RENEWABLE_ENERGY
+  ENVIRONMENT
+  TECHNOLOGY
+  MANUFACTURING
+  RESEARCH
+  ENTREPRENEURSHIP
+  YOUTH
+  HUMANITARIAN
+}
+
+/// Delivery stage. Funding status is derived separately from funding sources vs budget.
+enum ProjectStage {
+  PROPOSED
+  PLANNING
+  IMPLEMENTATION
+  MONITORING
+  COMPLETED
+  SUSPENDED
+  CANCELLED
+}
+
+enum BudgetCategory {
+  PERSONNEL
+  EQUIPMENT
+  MATERIALS
+  TECHNOLOGY
+  TRANSPORTATION
+  CONSTRUCTION
+  TRAINING
+  OPERATIONS
+  MARKETING
+  ADMINISTRATION
+  MONITORING_EVALUATION
+  OTHER
+}
+
+enum MilestoneStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  DELAYED
+  CANCELLED
+}
+
+enum FundingType {
+  DONATION
+  REWARD
+  SPONSORSHIP
+  GRANT
+  SERVICE_CONTRACT
+  CONTRIBUTION
+  OWN_FUNDS
+  INVESTMENT_INFO
+  OTHER
+}
+
+enum FundingSourceStatus {
+  PLEDGED
+  RECEIVED
+}
+
+enum ExpenseStatus {
+  REPORTED
+  VERIFIED
+  DISPUTED
+}
+
+enum UpdateKind {
+  UPDATE
+  IMPACT_REPORT
+}
+
+enum ProjectInterestType {
+  FUND
+  PARTNER
+  OFFER_SERVICES
+  VOLUNTEER
+  PARTICIPATE
+  INFORMATION
+}
+
+enum OpportunityType {
+  GRANT
+  COMPETITION
+  ACCELERATOR
+  INCUBATOR
+  FELLOWSHIP
+  SCHOLARSHIP
+  RESEARCH_FUNDING
+  GOVERNMENT_PROGRAMME
+  CORPORATE_CHALLENGE
+  INNOVATION_PROGRAMME
+  INVESTMENT
+  MENTORSHIP_PROGRAMME
+  TENDER
+  PARTNERSHIP
+}
+
+enum ApplicationStatus {
+  SAVED
+  PREPARING
+  SUBMITTED
+  UNDER_REVIEW
+  INTERVIEW
+  SHORTLISTED
+  AWARDED
+  REJECTED
+  WITHDRAWN
+}
+
+enum ServiceCategory {
+  SOFTWARE_DEVELOPMENT
+  ENGINEERING
+  ARCHITECTURE
+  CONSTRUCTION
+  BUSINESS_CONSULTING
+  FINANCIAL_CONSULTING
+  ACCOUNTING
+  LEGAL
+  MARKETING
+  GRAPHIC_DESIGN
+  RESEARCH
+  PROJECT_MANAGEMENT
+  MONITORING_EVALUATION
+  GRANT_WRITING
+  FUNDRAISING
+  TRAINING
+  MANUFACTURING
+  EQUIPMENT_SUPPLY
+  LOGISTICS
+  IMPLEMENTING_ORGANIZATION
+  ACADEMIC_INSTITUTION
+  MENTORSHIP
+}
+
+enum Availability {
+  AVAILABLE
+  LIMITED
+  UNAVAILABLE
+}
+
+enum PartnerType {
+  TECHNICAL
+  FUNDING
+  SERVICE_PROVIDER
+  IMPLEMENTATION
+  MENTOR
+  RESEARCH
+  SUPPLIER
+  VOLUNTEER
+  DISTRIBUTION
+}
+
+enum FacilitationStatus {
+  DRAFT
+  OPEN
+  IN_REVIEW
+  MATCHING
+  PARTNER_SELECTED
+  IN_PROGRESS
+  COMPLETED
+  CLOSED
+  CANCELLED
+}
+
+enum MatchStatus {
+  SUGGESTED
+  INTRODUCED
+  DECLINED
+  PROPOSAL_SUBMITTED
+}
+
+enum ProposalStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  SHORTLISTED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  COMPLETED
+}
+
+enum CollaborationStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum DeliverableStatus {
+  PENDING
+  IN_PROGRESS
+  DELIVERED
+  ACCEPTED
+}
+
+/// An introduction is NOT a partnership: the chain must reach ACTIVE to count.
+enum PartnershipStatus {
+  REQUESTED
+  INTRODUCED
+  DISCUSSION
+  PROPOSAL
+  AGREEMENT_PENDING
+  ACTIVE
+  COMPLETED
+  DECLINED
+  WITHDRAWN
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  ACTIONED
+  DISMISSED
+}
+
+enum PlanAudience {
+  NGO
+  SERVICE_PROVIDER
+  BUSINESS
+}
+
+enum BillingInterval {
+  MONTH
+  YEAR
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  MANUAL
+}
+
+enum InvoiceStatus {
+  DRAFT
+  OPEN
+  PAID
+  VOID
+}
+
+// ───────────────────────────── Core ─────────────────────────────
 
 model User {
   id               String     @id @default(cuid())
@@ -46,63 +486,1076 @@ model User {
   name             String
   avatarUrl        String?
   role             Role       @default(USER)
+  /// Deprecated: superseded by UserSession. Kept so existing rows migrate without loss.
   refreshTokenHash String?
+  status           UserStatus @default(ACTIVE)
+  deletedAt        DateTime?
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
-  campaigns        Campaign[]
-  donations        Donation[]
+
+  profile              UserProfile?
+  roles                UserRole[]                @relation("UserRoles")
+  sessions             UserSession[]
+  campaigns            Campaign[]
+  donations            Donation[]
+  memberships          OrganizationMember[]
+  innovations          Innovation[]
+  projects             Project[]
+  providerProfile      ServiceProviderProfile?
+  notifications        Notification[]
+  savedOpportunities   SavedOpportunity[]
+  applications         OpportunityApplication[]
+  facilitationRequests FacilitationRequest[]     @relation("RequestOwner")
+  assignedRequests     FacilitationRequest[]     @relation("RequestFacilitator")
+  participants         ConversationParticipant[]
+  messages             Message[]
 }
 
+model UserProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline  String?
+  bio       String?  @db.Text
+  country   String?
+  location  String?
+  website   String?
+  skills    String[] @default([])
+  isPublic  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model UserRole {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation("UserRoles", fields: [userId], references: [id], onDelete: Cascade)
+  role        RoleKey
+  grantedById String?
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, role])
+  @@index([role])
+}
+
+model UserSession {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String
+  userAgent        String?
+  ip               String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  lastUsedAt       DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Organization {
+  id                 String             @id @default(cuid())
+  slug               String             @unique
+  name               String
+  logoUrl            String?
+  type               OrgType
+  registrationNumber String?
+  country            String
+  location           String?
+  mission            String?            @db.Text
+  description        String?            @db.Text
+  website            String?
+  email              String?
+  phone              String?
+  verificationStatus VerificationStatus @default(NOT_SUBMITTED)
+  isDemo             Boolean            @default(false)
+  createdById        String
+  deletedAt          DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  members       OrganizationMember[]
+  campaigns     Campaign[]
+  innovations   Innovation[]
+  projects      Project[]
+  opportunities Opportunity[]
+  providers     ServiceProviderProfile[]
+  subscriptions Subscription[]
+
+  @@index([type])
+  @@index([country])
+}
+
+model OrganizationMember {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           OrgMemberRole @default(VIEWER)
+  title          String?
+  createdAt      DateTime      @default(now())
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+// ───────────────────────────── Fundraising ─────────────────────────────
+
 model Campaign {
-  id             String         @id @default(cuid())
-  slug           String         @unique
-  title          String
-  summary        String
-  story          String         @db.Text
-  category       Category
-  location       String
-  region         String
-  goalCents      Int
-  raisedCents    Int            @default(0)
-  supporterCount Int            @default(0)
-  shareCount     Int            @default(0)
-  coverUrl       String?
-  videoUrl       String?
-  gallery        String[]       @default([])
-  verified       Boolean        @default(false)
-  status         CampaignStatus @default(ACTIVE)
-  endsAt         DateTime?
-  organizerId    String
-  organizer      User           @relation(fields: [organizerId], references: [id], onDelete: Cascade)
-  donations      Donation[]
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  id                  String             @id @default(cuid())
+  slug                String             @unique
+  title               String
+  summary             String
+  story               String             @db.Text
+  category            Category
+  location            String
+  region              String
+  currency            String             @default("usd")
+  goalCents           Int
+  raisedCents         Int                @default(0)
+  supporterCount      Int                @default(0)
+  shareCount          Int                @default(0)
+  coverUrl            String?
+  videoUrl            String?
+  gallery             String[]           @default([])
+  beneficiaryName     String?
+  beneficiaryRelation String?
+  /// Mirrors verificationStatus == VERIFIED. Only a moderator decision on a Verification sets it.
+  verified            Boolean            @default(false)
+  verificationStatus  VerificationStatus @default(NOT_SUBMITTED)
+  status              CampaignStatus     @default(DRAFT)
+  moderationNote      String?
+  sponsored           Boolean            @default(false)
+  isDemo              Boolean            @default(false)
+  endsAt              DateTime?
+  submittedAt         DateTime?
+  publishedAt         DateTime?
+  closedAt            DateTime?
+  deletedAt           DateTime?
+  organizerId         String
+  organizer           User               @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  organizationId      String?
+  organization        Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  donations           Donation[]
+  updates             CampaignUpdate[]
+  withdrawals         Withdrawal[]
+  projects            Project[]
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
   @@index([category])
   @@index([status])
   @@index([region])
+  @@index([organizerId])
+}
+
+model CampaignUpdate {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  authorId   String
+  title      String
+  body       String   @db.Text
+  createdAt  DateTime @default(now())
+
+  @@index([campaignId, createdAt])
 }
 
 model Donation {
-  id          String         @id @default(cuid())
-  amountCents Int
-  tipCents    Int            @default(0)
-  currency    String         @default("usd")
-  anonymous   Boolean        @default(false)
-  message     String?
-  donorName   String
-  donorEmail  String
-  status      DonationStatus @default(PENDING)
-  provider    String         @default("stub")
-  providerRef String?
-  campaignId  String
-  campaign    Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  userId      String?
-  user        User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt   DateTime       @default(now())
+  id               String         @id @default(cuid())
+  amountCents      Int
+  tipCents         Int            @default(0)
+  platformFeeCents Int            @default(0)
+  refundedCents    Int            @default(0)
+  currency         String         @default("usd")
+  anonymous        Boolean        @default(false)
+  message          String?
+  donorName        String
+  donorEmail       String
+  status           DonationStatus @default(PENDING)
+  provider         String         @default("stub")
+  providerRef      String?
+  receiptNumber    String?        @unique
+  campaignId       String
+  campaign         Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId           String?
+  user             User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  payment          Payment?
+  createdAt        DateTime       @default(now())
+  succeededAt      DateTime?
 
   @@index([campaignId, createdAt])
   @@index([userId])
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  donationId     String        @unique
+  donation       Donation      @relation(fields: [donationId], references: [id], onDelete: Cascade)
+  provider       String
+  providerRef    String?
+  idempotencyKey String        @unique
+  amountCents    Int
+  currency       String
+  status         PaymentStatus @default(REQUIRES_ACTION)
+  checkoutUrl    String?
+  failureReason  String?
+  refunds        Refund[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([provider, providerRef])
+}
+
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  provider    String
+  eventId     String
+  type        String
+  processedAt DateTime @default(now())
+
+  @@unique([provider, eventId])
+}
+
+model Refund {
+  id            String       @id @default(cuid())
+  paymentId     String
+  payment       Payment      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  amountCents   Int
+  reason        String
+  status        RefundStatus @default(PENDING)
+  providerRef   String?
+  requestedById String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([paymentId])
+}
+
+model Withdrawal {
+  id            String           @id @default(cuid())
+  campaignId    String
+  campaign      Campaign         @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  requestedById String
+  amountCents   Int
+  currency      String
+  status        WithdrawalStatus @default(REQUESTED)
+  /// Masked destination summary only (e.g. "Bank ••4821"). Full details live with the payout provider.
+  destination   String
+  reviewerId    String?
+  reviewNote    String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([campaignId])
+  @@index([status])
+}
+
+/// Append-only ledger. Signed amounts (negative = money leaving the campaign balance).
+model Transaction {
+  id           String     @id @default(cuid())
+  type         LedgerType
+  amountCents  Int
+  currency     String
+  campaignId   String?
+  donationId   String?
+  refundId     String?
+  withdrawalId String?
+  createdAt    DateTime   @default(now())
+
+  @@index([campaignId, createdAt])
+}
+
+// ───────────────────────────── Innovation ─────────────────────────────
+
+model Innovation {
+  id                 String              @id @default(cuid())
+  slug               String              @unique
+  title              String
+  summary            String?
+  problem            String?             @db.Text
+  solution           String?             @db.Text
+  targetUsers        String?             @db.Text
+  category           InnovationCategory?
+  stage              InnovationStage     @default(CONCEPT)
+  country            String?
+  location           String?
+  visibility         Visibility          @default(PUBLIC)
+  /// Never returned to non-owners.
+  confidentialNotes  String?             @db.Text
+  prototypeUrl       String?
+  videoUrl           String?
+  coverUrl           String?
+  images             String[]            @default([])
+  supportNeeded      SupportType[]       @default([])
+  fundingNeededCents Int?
+  currency           String              @default("usd")
+  teamDescription    String?             @db.Text
+  status             PublicationStatus   @default(DRAFT)
+  draftStep          Int                 @default(1)
+  moderationNote     String?
+  followerCount      Int                 @default(0)
+  supportCount       Int                 @default(0)
+  isDemo             Boolean             @default(false)
+  ownerId            String
+  owner              User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  organizationId     String?
+  organization       Organization?       @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  publishedAt        DateTime?
+  deletedAt          DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  documents       InnovationDocument[]
+  team            InnovationTeamMember[]
+  updates         InnovationUpdate[]
+  supportRequests InnovationSupportRequest[]
+  feedback        InnovationFeedback[]
+  projects        Project[]
+
+  @@index([status, category])
+  @@index([ownerId])
+}
+
+model InnovationDocument {
+  id           String     @id @default(cuid())
+  innovationId String
+  innovation   Innovation @relation(fields: [innovationId], references: [id], onDelete: Cascade)
+  name         String
+  url          String
+  isPublic     Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+}
+
+model InnovationTeamMember {
+  id           String     @id @default(cuid())
+  innovationId String
+  innovation   Innovation @relation(fields: [innovationId], references: [id], onDelete: Cascade)
+  userId       String?
+  name         String
+  role         String
+  bio          String?
+  createdAt    DateTime   @default(now())
+}
+
+model InnovationUpdate {
+  id           String     @id @default(cuid())
+  innovationId String
+  innovation   Innovation @relation(fields: [innovationId], references: [id], onDelete: Cascade)
+  authorId     String
+  title        String
+  body         String     @db.Text
+  createdAt    DateTime   @default(now())
+}
+
+/// An offer of support (mentorship, collaboration, partnership...) made to an innovation.
+model InnovationSupportRequest {
+  id           String        @id @default(cuid())
+  innovationId String
+  innovation   Innovation    @relation(fields: [innovationId], references: [id], onDelete: Cascade)
+  fromUserId   String
+  type         SupportType
+  message      String        @db.Text
+  status       RequestStatus @default(PENDING)
+  responseNote String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([innovationId, status])
+  @@index([fromUserId])
+}
+
+model InnovationFeedback {
+  id           String     @id @default(cuid())
+  innovationId String
+  innovation   Innovation @relation(fields: [innovationId], references: [id], onDelete: Cascade)
+  authorId     String
+  body         String     @db.Text
+  createdAt    DateTime   @default(now())
+
+  @@index([innovationId])
+}
+
+// ───────────────────────────── Projects ─────────────────────────────
+
+model Project {
+  id                  String            @id @default(cuid())
+  slug                String            @unique
+  title               String
+  summary             String
+  problem             String?           @db.Text
+  objectives          String?           @db.Text
+  description         String?           @db.Text
+  category            ProjectCategory
+  country             String
+  location            String?
+  implementingOrg     String?
+  targetBeneficiaries String?           @db.Text
+  beneficiaryCount    Int?
+  expectedResults     String?           @db.Text
+  startDate           DateTime?
+  endDate             DateTime?
+  currency            String            @default("usd")
+  totalBudget         Decimal           @default(0) @db.Decimal(14, 2)
+  budgetDocumentUrl   String?
+  requiredPartners    PartnerType[]     @default([])
+  requiredSkills      String[]          @default([])
+  risks               String?           @db.Text
+  indicators          String?           @db.Text
+  coverUrl            String?
+  images              String[]          @default([])
+  videoUrl            String?
+  stage               ProjectStage      @default(PROPOSED)
+  status              PublicationStatus @default(DRAFT)
+  moderationNote      String?
+  sponsored           Boolean           @default(false)
+  isDemo              Boolean           @default(false)
+  ownerId             String
+  owner               User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  organizationId      String?
+  organization        Organization?     @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  campaignId          String?
+  campaign            Campaign?         @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  innovationId        String?
+  innovation          Innovation?       @relation(fields: [innovationId], references: [id], onDelete: SetNull)
+  publishedAt         DateTime?
+  deletedAt           DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  budgetItems    ProjectBudgetItem[]
+  milestones     ProjectMilestone[]
+  documents      ProjectDocument[]
+  updates        ProjectUpdate[]
+  fundingSources ProjectFundingSource[]
+  expenses       ProjectExpenseRecord[]
+  interests      ProjectInterest[]
+
+  @@index([status, category])
+  @@index([ownerId])
+}
+
+model ProjectBudgetItem {
+  id          String         @id @default(cuid())
+  projectId   String
+  project     Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  category    BudgetCategory
+  description String
+  amount      Decimal        @db.Decimal(14, 2)
+  createdAt   DateTime       @default(now())
+}
+
+model ProjectMilestone {
+  id           String          @id @default(cuid())
+  projectId    String
+  project      Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title        String
+  description  String?         @db.Text
+  startDate    DateTime?
+  dueDate      DateTime?
+  completedAt  DateTime?
+  budget       Decimal?        @db.Decimal(14, 2)
+  status       MilestoneStatus @default(NOT_STARTED)
+  evidenceUrls String[]        @default([])
+  sortOrder    Int             @default(0)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([projectId])
+}
+
+model ProjectDocument {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  url       String
+  isPublic  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model ProjectUpdate {
+  id          String     @id @default(cuid())
+  projectId   String
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  authorId    String
+  kind        UpdateKind @default(UPDATE)
+  title       String
+  body        String     @db.Text
+  milestoneId String?
+  createdAt   DateTime   @default(now())
+
+  @@index([projectId, createdAt])
+}
+
+model ProjectFundingSource {
+  id         String              @id @default(cuid())
+  projectId  String
+  project    Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name       String
+  type       FundingType
+  amount     Decimal             @db.Decimal(14, 2)
+  status     FundingSourceStatus @default(PLEDGED)
+  /// Set only by a moderator after reviewing evidence.
+  verified   Boolean             @default(false)
+  note       String?
+  receivedAt DateTime?
+  createdAt  DateTime            @default(now())
+}
+
+/// Expenses reported by the project owner. REPORTED ≠ VERIFIED.
+model ProjectExpenseRecord {
+  id          String         @id @default(cuid())
+  projectId   String
+  project     Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  category    BudgetCategory
+  description String
+  amount      Decimal        @db.Decimal(14, 2)
+  spentAt     DateTime
+  evidenceUrl String?
+  status      ExpenseStatus  @default(REPORTED)
+  reviewedBy  String?
+  createdAt   DateTime       @default(now())
+}
+
+model ProjectInterest {
+  id        String              @id @default(cuid())
+  projectId String
+  project   Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  type      ProjectInterestType
+  message   String              @db.Text
+  status    RequestStatus       @default(PENDING)
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  @@index([projectId, status])
+  @@index([userId])
+}
+
+// ───────────────────────────── Opportunities ─────────────────────────────
+
+model Opportunity {
+  id                 String             @id @default(cuid())
+  slug               String             @unique
+  title              String
+  providerName       String
+  providerOrgId      String?
+  providerOrg        Organization?      @relation(fields: [providerOrgId], references: [id], onDelete: SetNull)
+  type               OpportunityType
+  description        String             @db.Text
+  eligibility        String?            @db.Text
+  countries          String[]           @default([])
+  applicantTypes     String[]           @default([])
+  sectors            String[]           @default([])
+  stages             String[]           @default([])
+  amountMin          Decimal?           @db.Decimal(14, 2)
+  amountMax          Decimal?           @db.Decimal(14, 2)
+  benefit            String?
+  currency           String             @default("usd")
+  deadline           DateTime?
+  startDate          DateTime?
+  applicationUrl     String?
+  requiredDocuments  String[]           @default([])
+  contactEmail       String?
+  terms              String?            @db.Text
+  status             PublicationStatus  @default(DRAFT)
+  sourceUrl          String?
+  lastCheckedAt      DateTime?
+  sourcePublishedAt  DateTime?
+  verificationStatus VerificationStatus @default(NOT_SUBMITTED)
+  sponsored          Boolean            @default(false)
+  isDemo             Boolean            @default(false)
+  createdById        String
+  deletedAt          DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  saved        SavedOpportunity[]
+  applications OpportunityApplication[]
+
+  @@index([status, type])
+  @@index([deadline])
+}
+
+model SavedOpportunity {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId String
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  remind        Boolean     @default(true)
+  remindedAt    DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@unique([userId, opportunityId])
+}
+
+model OpportunityApplication {
+  id            String            @id @default(cuid())
+  userId        String
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId String
+  opportunity   Opportunity       @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  status        ApplicationStatus @default(PREPARING)
+  deadline      DateTime?
+  submittedAt   DateTime?
+  documents     String[]          @default([])
+  notes         ApplicationNote[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@unique([userId, opportunityId])
+}
+
+model ApplicationNote {
+  id            String                 @id @default(cuid())
+  applicationId String
+  application   OpportunityApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  body          String                 @db.Text
+  createdAt     DateTime               @default(now())
+}
+
+// ───────────────────────────── Facilitation ─────────────────────────────
+
+model ServiceProviderProfile {
+  id                 String             @id @default(cuid())
+  slug               String             @unique
+  userId             String             @unique
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId     String?
+  organization       Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  displayName        String
+  headline           String
+  categories         ServiceCategory[]
+  description        String             @db.Text
+  skills             String[]           @default([])
+  experienceYears    Int?
+  country            String
+  location           String?
+  portfolioUrls      String[]           @default([])
+  /// Self-reported by the provider; displayed as such until verified.
+  certifications     String[]           @default([])
+  contactEmail       String?
+  availability       Availability       @default(AVAILABLE)
+  pricing            String?
+  isMentor           Boolean            @default(false)
+  verificationStatus VerificationStatus @default(NOT_SUBMITTED)
+  isDemo             Boolean            @default(false)
+  deletedAt          DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  listings       ServiceListing[]
+  proposals      PartnershipProposal[]
+  matches        PartnerMatch[]
+  collaborations Collaboration[]
+}
+
+model ServiceListing {
+  id          String                 @id @default(cuid())
+  providerId  String
+  provider    ServiceProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  title       String
+  description String                 @db.Text
+  category    ServiceCategory
+  priceFrom   Decimal?               @db.Decimal(14, 2)
+  priceUnit   String?
+  currency    String                 @default("usd")
+  active      Boolean                @default(true)
+  createdAt   DateTime               @default(now())
+}
+
+model FacilitationRequest {
+  id                    String             @id @default(cuid())
+  title                 String
+  description           String             @db.Text
+  objectives            String?            @db.Text
+  partnerType           PartnerType
+  serviceCategories     ServiceCategory[]  @default([])
+  budgetMin             Decimal?           @db.Decimal(14, 2)
+  budgetMax             Decimal?           @db.Decimal(14, 2)
+  currency              String             @default("usd")
+  timeline              String?
+  country               String
+  location              String?
+  /// Structured extras such as { students: 120, computers: 40 }.
+  details               Json?
+  status                FacilitationStatus @default(DRAFT)
+  ownerId               String
+  owner                 User               @relation("RequestOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  organizationId        String?
+  projectId             String?
+  innovationId          String?
+  assignedFacilitatorId String?
+  assignedFacilitator   User?              @relation("RequestFacilitator", fields: [assignedFacilitatorId], references: [id], onDelete: SetNull)
+  outcome               String?            @db.Text
+  closedAt              DateTime?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  matches        PartnerMatch[]
+  proposals      PartnershipProposal[]
+  introductions  IntroductionRecord[]
+  collaborations Collaboration[]
+
+  @@index([status, partnerType])
+  @@index([ownerId])
+}
+
+/// A facilitator's suggestion. It is not a recommendation that the match is suitable.
+model PartnerMatch {
+  id            String                 @id @default(cuid())
+  requestId     String
+  request       FacilitationRequest    @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  providerId    String
+  provider      ServiceProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  suggestedById String
+  note          String?
+  status        MatchStatus            @default(SUGGESTED)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  @@unique([requestId, providerId])
+}
+
+model IntroductionRecord {
+  id             String               @id @default(cuid())
+  requestId      String?
+  request        FacilitationRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  partnershipId  String?
+  introducedById String
+  partyAUserId   String
+  partyBUserId   String
+  note           String?              @db.Text
+  outcome        String?
+  createdAt      DateTime             @default(now())
+}
+
+model PartnershipProposal {
+  id            String                 @id @default(cuid())
+  requestId     String
+  request       FacilitationRequest    @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  providerId    String
+  provider      ServiceProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  submittedById String
+  solution      String                 @db.Text
+  scope         String                 @db.Text
+  deliverables  String                 @db.Text
+  timeline      String
+  estimatedCost Decimal                @db.Decimal(14, 2)
+  currency      String                 @default("usd")
+  experience    String?                @db.Text
+  documents     String[]               @default([])
+  contactEmail  String?
+  status        ProposalStatus         @default(SUBMITTED)
+  ownerNote     String?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  collaboration Collaboration?
+
+  @@unique([requestId, providerId])
+  @@index([providerId])
+}
+
+model Collaboration {
+  id            String                  @id @default(cuid())
+  title         String
+  requestId     String?
+  request       FacilitationRequest?    @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  proposalId    String?                 @unique
+  proposal      PartnershipProposal?    @relation(fields: [proposalId], references: [id], onDelete: SetNull)
+  partnershipId String?
+  ownerId       String
+  providerId    String?
+  provider      ServiceProviderProfile? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  status        CollaborationStatus     @default(ACTIVE)
+  outcome       String?                 @db.Text
+  startedAt     DateTime                @default(now())
+  completedAt   DateTime?
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  deliverables CollaborationDeliverable[]
+  feedback     CollaborationFeedback[]
+}
+
+model CollaborationDeliverable {
+  id              String            @id @default(cuid())
+  collaborationId String
+  collaboration   Collaboration     @relation(fields: [collaborationId], references: [id], onDelete: Cascade)
+  title           String
+  dueDate         DateTime?
+  status          DeliverableStatus @default(PENDING)
+  evidenceUrl     String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
+
+model CollaborationFeedback {
+  id              String        @id @default(cuid())
+  collaborationId String
+  collaboration   Collaboration @relation(fields: [collaborationId], references: [id], onDelete: Cascade)
+  authorId        String
+  rating          Int
+  comment         String?       @db.Text
+  createdAt       DateTime      @default(now())
+
+  @@unique([collaborationId, authorId])
+}
+
+// ───────────────────────────── Partnerships ─────────────────────────────
+
+model Partnership {
+  id            String            @id @default(cuid())
+  title         String
+  message       String            @db.Text
+  fromUserId    String
+  fromOrgId     String?
+  toUserId      String
+  toOrgId       String?
+  projectId     String?
+  innovationId  String?
+  status        PartnershipStatus @default(REQUESTED)
+  agreementNote String?           @db.Text
+  feedback      String?           @db.Text
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([fromUserId])
+  @@index([toUserId])
+}
+
+// ───────────────────────────── Communication ─────────────────────────────
+
+model Conversation {
+  id            String                    @id @default(cuid())
+  subject       String?
+  contextType   SubjectType?
+  contextId     String?
+  lastMessageAt DateTime                  @default(now())
+  createdAt     DateTime                  @default(now())
+  participants  ConversationParticipant[]
+  messages      Message[]
+}
+
+model ConversationParticipant {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt     DateTime?
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String              @id @default(cuid())
+  conversationId String
+  conversation   Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User                @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body           String              @db.Text
+  attachments    MessageAttachment[]
+  deletedAt      DateTime?
+  createdAt      DateTime            @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model MessageAttachment {
+  id        String  @id @default(cuid())
+  messageId String
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  name      String
+  url       String
+}
+
+model UserBlock {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  emailedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+// ───────────────────────────── Platform ─────────────────────────────
+
+model Verification {
+  id           String             @id @default(cuid())
+  subjectType  SubjectType
+  subjectId    String
+  requesterId  String
+  status       VerificationStatus @default(PENDING)
+  /// Private evidence (document references, registration numbers). Never exposed publicly.
+  evidence     Json?
+  notes        String?            @db.Text
+  reviewerId   String?
+  decisionNote String?            @db.Text
+  decidedAt    DateTime?
+  expiresAt    DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([subjectType, subjectId])
+  @@index([status])
+}
+
+model Comment {
+  id          String      @id @default(cuid())
+  subjectType SubjectType
+  subjectId   String
+  authorId    String
+  body        String      @db.Text
+  hidden      Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+
+  @@index([subjectType, subjectId, createdAt])
+}
+
+model Follow {
+  id          String      @id @default(cuid())
+  userId      String
+  subjectType SubjectType
+  subjectId   String
+  kind        FollowKind  @default(FOLLOW)
+  createdAt   DateTime    @default(now())
+
+  @@unique([userId, subjectType, subjectId, kind])
+  @@index([subjectType, subjectId])
+}
+
+/// Reviews may only be written by a party to a completed collaboration.
+model Review {
+  id              String      @id @default(cuid())
+  subjectType     SubjectType
+  subjectId       String
+  reviewerId      String
+  collaborationId String
+  rating          Int
+  body            String?     @db.Text
+  createdAt       DateTime    @default(now())
+
+  @@unique([collaborationId, reviewerId])
+  @@index([subjectType, subjectId])
+}
+
+model Report {
+  id          String       @id @default(cuid())
+  reporterId  String?
+  subjectType SubjectType
+  subjectId   String
+  reason      String
+  details     String?      @db.Text
+  status      ReportStatus @default(OPEN)
+  resolverId  String?
+  resolution  String?      @db.Text
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([status])
+  @@index([subjectType, subjectId])
+}
+
+/// User-visible timeline (facilitation history, project activity).
+model ActivityEvent {
+  id          String      @id @default(cuid())
+  subjectType SubjectType
+  subjectId   String
+  actorId     String?
+  action      String
+  detail      Json?
+  createdAt   DateTime    @default(now())
+
+  @@index([subjectType, subjectId, createdAt])
+}
+
+/// Security / administrative audit trail. Admin-only.
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  meta       Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+}
+
+model PlatformSetting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+model SubscriptionPlan {
+  id         String          @id @default(cuid())
+  code       String          @unique
+  name       String
+  audience   PlanAudience
+  priceCents Int
+  currency   String          @default("usd")
+  interval   BillingInterval @default(MONTH)
+  features   String[]        @default([])
+  limits     Json?
+  active     Boolean         @default(true)
+  sortOrder  Int             @default(0)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id               String             @id @default(cuid())
+  planId           String
+  plan             SubscriptionPlan   @relation(fields: [planId], references: [id])
+  organizationId   String?
+  organization     Organization?      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId           String?
+  status           SubscriptionStatus @default(MANUAL)
+  currentPeriodEnd DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  invoices Invoice[]
+}
+
+model Invoice {
+  id             String        @id @default(cuid())
+  number         String        @unique
+  subscriptionId String
+  subscription   Subscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  amountCents    Int
+  currency       String
+  status         InvoiceStatus @default(DRAFT)
+  issuedAt       DateTime      @default(now())
+  paidAt         DateTime?
 }
 
 model NewsletterSubscriber {

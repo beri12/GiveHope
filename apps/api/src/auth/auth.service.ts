@@ -1,68 +1,114 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { User } from '@prisma/client';
+import { RoleKey, User } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
+import { SELF_ASSIGNABLE, permissionsFor } from '../common/rbac';
+import { AuditService } from '../platform/audit.service';
 import { LoginDto, RegisterDto } from './dto/auth.dto';
 
-export type JwtPayload = { sub: string; email: string; role: string };
+export type JwtPayload = { sub: string; email: string; role: string; sid?: string };
+type Ctx = { ip?: string; userAgent?: string };
 
-export const publicUser = (u: User) => ({
-  id: u.id, email: u.email, name: u.name, avatarUrl: u.avatarUrl, role: u.role, createdAt: u.createdAt,
-});
+export const publicUser = (u: User & { roles?: { role: RoleKey }[] }) => {
+  const roles = (u.roles ?? []).map((r) => r.role);
+  if (u.role === 'ADMIN' && !roles.includes('SUPER_ADMIN')) roles.push('SUPER_ADMIN');
+  return {
+    id: u.id, email: u.email, name: u.name, avatarUrl: u.avatarUrl, role: u.role, roles,
+    permissions: [...permissionsFor(roles)], createdAt: u.createdAt,
+  };
+};
+
+/** Real bcrypt hash used to equalise timing when the email is unknown. */
+const DUMMY_HASH = bcrypt.hashSync('timing-equaliser', 12);
+
+const ttlMs = (ttl: string) => {
+  const m = /^(\d+)([smhd])$/.exec(ttl);
+  if (!m) return 7 * 864e5;
+  return Number(m[1]) * { s: 1e3, m: 6e4, h: 36e5, d: 864e5 }[m[2] as 's' | 'm' | 'h' | 'd'];
+};
 
 @Injectable()
 export class AuthService {
-  constructor(private prisma: PrismaService, private jwt: JwtService, private config: ConfigService) {}
+  constructor(private prisma: PrismaService, private jwt: JwtService, private config: ConfigService, private audit: AuditService) {}
 
-  async register(dto: RegisterDto) {
-    const email = dto.email.toLowerCase();
+  async register(dto: RegisterDto, ctx: Ctx = {}) {
+    const email = dto.email.toLowerCase().trim();
     if (await this.prisma.user.findUnique({ where: { email } })) throw new ConflictException('Email already registered');
+    const types = new Set<RoleKey>(['INDIVIDUAL', ...(dto.accountTypes ?? []).filter((r) => SELF_ASSIGNABLE.includes(r))]);
     const user = await this.prisma.user.create({
-      data: { email, name: dto.name, passwordHash: await bcrypt.hash(dto.password, 10) },
+      data: {
+        email, name: dto.name.trim(), passwordHash: await bcrypt.hash(dto.password, 12),
+        roles: { create: [...types].map((role) => ({ role })) },
+        profile: { create: {} },
+      },
+      include: { roles: true },
     });
-    return this.issue(user);
+    await this.audit.log(user.id, 'auth.register', 'User', user.id, undefined, ctx.ip);
+    return this.issue(user, ctx);
   }
 
-  async login(dto: LoginDto) {
-    const user = await this.prisma.user.findUnique({ where: { email: dto.email.toLowerCase() } });
-    if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) throw new UnauthorizedException('Invalid credentials');
-    return this.issue(user);
+  async login(dto: LoginDto, ctx: Ctx = {}) {
+    const user = await this.prisma.user.findUnique({ where: { email: dto.email.toLowerCase().trim() }, include: { roles: true } });
+    // Compare against a dummy hash when the user is missing so timing does not reveal registered emails.
+    const ok = await bcrypt.compare(dto.password, user?.passwordHash ?? DUMMY_HASH);
+    if (!user || !ok) {
+      await this.audit.log(user?.id ?? null, 'auth.login_failed', 'User', user?.id, { email: dto.email.toLowerCase() }, ctx.ip);
+      throw new UnauthorizedException('Invalid credentials');
+    }
+    if (user.deletedAt || user.status !== 'ACTIVE') throw new UnauthorizedException('This account is suspended');
+    return this.issue(user, ctx);
   }
 
-  async refresh(refreshToken: string) {
+  async refresh(refreshToken: string, ctx: Ctx = {}) {
     let payload: JwtPayload;
     try {
       payload = await this.jwt.verifyAsync<JwtPayload>(refreshToken, { secret: this.config.getOrThrow('JWT_REFRESH_SECRET') });
     } catch {
       throw new UnauthorizedException('Invalid refresh token');
     }
-    const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
-    if (!user?.refreshTokenHash || !(await bcrypt.compare(refreshToken, user.refreshTokenHash))) {
+    if (!payload.sid) throw new UnauthorizedException('Refresh token revoked');
+    const session = await this.prisma.userSession.findUnique({ where: { id: payload.sid } });
+    if (!session || session.revokedAt || session.expiresAt < new Date() || session.userId !== payload.sub) {
       throw new UnauthorizedException('Refresh token revoked');
     }
-    return this.issue(user);
+    if (!(await bcrypt.compare(refreshToken, session.refreshTokenHash))) {
+      // Reuse of an already-rotated token: revoke the session (possible theft).
+      await this.prisma.userSession.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+      await this.audit.log(session.userId, 'auth.refresh_reuse', 'UserSession', session.id, undefined, ctx.ip);
+      throw new UnauthorizedException('Refresh token revoked');
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub }, include: { roles: true } });
+    if (!user || user.deletedAt || user.status !== 'ACTIVE') throw new UnauthorizedException('Account unavailable');
+    return this.issue(user, ctx, session.id);
   }
 
-  async logout(userId: string) {
-    await this.prisma.user.update({ where: { id: userId }, data: { refreshTokenHash: null } });
+  async logout(userId: string, sid?: string) {
+    await this.prisma.userSession.updateMany({
+      where: { userId, revokedAt: null, ...(sid ? { id: sid } : {}) },
+      data: { revokedAt: new Date() },
+    });
     return { ok: true };
   }
 
-  private async issue(user: User) {
-    const payload: JwtPayload = { sub: user.id, email: user.email, role: user.role };
+  /** Issues an access + refresh pair. Rotates the refresh token when an existing session id is given. */
+  private async issue(user: User & { roles: { role: RoleKey }[] }, ctx: Ctx, sessionId?: string) {
+    const refreshTtl = this.config.get<string>('JWT_REFRESH_TTL', '7d');
+    const session = sessionId
+      ? await this.prisma.userSession.findUniqueOrThrow({ where: { id: sessionId } })
+      : await this.prisma.userSession.create({
+          data: { userId: user.id, refreshTokenHash: '-', userAgent: ctx.userAgent?.slice(0, 250), ip: ctx.ip, expiresAt: new Date(Date.now() + ttlMs(refreshTtl)) },
+        });
+    const payload: JwtPayload = { sub: user.id, email: user.email, role: user.role, sid: session.id };
     const [accessToken, refreshToken] = await Promise.all([
-      this.jwt.signAsync(payload, {
-        secret: this.config.getOrThrow('JWT_ACCESS_SECRET'),
-        expiresIn: this.config.get('JWT_ACCESS_TTL', '15m'),
-      }),
-      this.jwt.signAsync(payload, {
-        secret: this.config.getOrThrow('JWT_REFRESH_SECRET'),
-        expiresIn: this.config.get('JWT_REFRESH_TTL', '7d'),
-      }),
+      this.jwt.signAsync(payload, { secret: this.config.getOrThrow('JWT_ACCESS_SECRET'), expiresIn: this.config.get('JWT_ACCESS_TTL', '15m') }),
+      this.jwt.signAsync({ ...payload, jti: Math.random().toString(36).slice(2) }, { secret: this.config.getOrThrow('JWT_REFRESH_SECRET'), expiresIn: refreshTtl }),
     ]);
-    await this.prisma.user.update({ where: { id: user.id }, data: { refreshTokenHash: await bcrypt.hash(refreshToken, 10) } });
+    await this.prisma.userSession.update({
+      where: { id: session.id },
+      data: { refreshTokenHash: await bcrypt.hash(refreshToken, 10), lastUsedAt: new Date() },
+    });
     return { accessToken, refreshToken, user: publicUser(user) };
   }
 }

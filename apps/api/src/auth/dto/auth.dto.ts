@@ -1,21 +1,26 @@
-import { IsEmail, IsNotEmpty, IsString, MaxLength, MinLength } from 'class-validator';
+import { RoleKey } from '@prisma/client';
+import { ArrayMaxSize, IsArray, IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class RegisterDto {
   @IsString() @IsNotEmpty() @MaxLength(80)
   name!: string;
 
-  @IsEmail()
+  @IsEmail() @MaxLength(254)
   email!: string;
 
   @IsString() @MinLength(8) @MaxLength(72)
   password!: string;
+
+  /** Self-selected account types (e.g. FOUNDER, NGO). Admin roles are ignored. */
+  @IsOptional() @IsArray() @ArrayMaxSize(7) @IsEnum(RoleKey, { each: true })
+  accountTypes?: RoleKey[];
 }
 
 export class LoginDto {
   @IsEmail()
   email!: string;
 
-  @IsString() @IsNotEmpty()
+  @IsString() @IsNotEmpty() @MaxLength(200)
   password!: string;
 }
 
