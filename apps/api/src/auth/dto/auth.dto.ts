@@ -1,5 +1,6 @@
+import { SELF_ASSIGNABLE } from '../../common/rbac';
 import { RoleKey } from '@prisma/client';
-import { ArrayMaxSize, IsArray, IsEmail, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsEmail, IsEnum, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class RegisterDto {
   @IsString() @IsNotEmpty() @MaxLength(80)
@@ -11,8 +12,8 @@ export class RegisterDto {
   @IsString() @MinLength(8) @MaxLength(72)
   password!: string;
 
-  /** Self-selected account types (e.g. FOUNDER, NGO). Admin roles are ignored. */
-  @IsOptional() @IsArray() @ArrayMaxSize(7) @IsEnum(RoleKey, { each: true })
+  /** Self-selected account types (e.g. FOUNDER, NGO). Admin roles are rejected. */
+  @IsOptional() @IsArray() @ArrayMaxSize(7) @IsIn(SELF_ASSIGNABLE, { each: true, message: 'accountTypes may only contain user account types' })
   accountTypes?: RoleKey[];
 }
 

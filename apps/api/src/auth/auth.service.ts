@@ -1,3 +1,4 @@
+import { createHash, randomBytes, timingSafeEqual } from 'crypto';
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -28,6 +29,9 @@ const ttlMs = (ttl: string) => {
   if (!m) return 7 * 864e5;
   return Number(m[1]) * { s: 1e3, m: 6e4, h: 36e5, d: 864e5 }[m[2] as 's' | 'm' | 'h' | 'd'];
 };
+
+const digest = (token: string) => createHash('sha256').update(token).digest('hex');
+const sameDigest = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 @Injectable()
 export class AuthService {
@@ -73,7 +77,9 @@ export class AuthService {
     if (!session || session.revokedAt || session.expiresAt < new Date() || session.userId !== payload.sub) {
       throw new UnauthorizedException('Refresh token revoked');
     }
-    if (!(await bcrypt.compare(refreshToken, session.refreshTokenHash))) {
+    // Refresh tokens are high-entropy JWTs, so a SHA-256 digest is the right check. (bcrypt only reads the
+    // first 72 bytes, which are identical for every token of the same session — it cannot tell them apart.)
+    if (!sameDigest(digest(refreshToken), session.refreshTokenHash)) {
       // Reuse of an already-rotated token: revoke the session (possible theft).
       await this.prisma.userSession.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
       await this.audit.log(session.userId, 'auth.refresh_reuse', 'UserSession', session.id, undefined, ctx.ip);
@@ -81,7 +87,7 @@ export class AuthService {
     }
     const user = await this.prisma.user.findUnique({ where: { id: payload.sub }, include: { roles: true } });
     if (!user || user.deletedAt || user.status !== 'ACTIVE') throw new UnauthorizedException('Account unavailable');
-    return this.issue(user, ctx, session.id);
+    return this.issue(user, ctx, session.id, session.refreshTokenHash);
   }
 
   async logout(userId: string, sid?: string) {
@@ -93,7 +99,7 @@ export class AuthService {
   }
 
   /** Issues an access + refresh pair. Rotates the refresh token when an existing session id is given. */
-  private async issue(user: User & { roles: { role: RoleKey }[] }, ctx: Ctx, sessionId?: string) {
+  private async issue(user: User & { roles: { role: RoleKey }[] }, ctx: Ctx, sessionId?: string, previousHash?: string) {
     const refreshTtl = this.config.get<string>('JWT_REFRESH_TTL', '7d');
     const session = sessionId
       ? await this.prisma.userSession.findUniqueOrThrow({ where: { id: sessionId } })
@@ -103,12 +109,14 @@ export class AuthService {
     const payload: JwtPayload = { sub: user.id, email: user.email, role: user.role, sid: session.id };
     const [accessToken, refreshToken] = await Promise.all([
       this.jwt.signAsync(payload, { secret: this.config.getOrThrow('JWT_ACCESS_SECRET'), expiresIn: this.config.get('JWT_ACCESS_TTL', '15m') }),
-      this.jwt.signAsync({ ...payload, jti: Math.random().toString(36).slice(2) }, { secret: this.config.getOrThrow('JWT_REFRESH_SECRET'), expiresIn: refreshTtl }),
+      this.jwt.signAsync({ ...payload, jti: randomBytes(16).toString('hex') }, { secret: this.config.getOrThrow('JWT_REFRESH_SECRET'), expiresIn: refreshTtl }),
     ]);
-    await this.prisma.userSession.update({
-      where: { id: session.id },
-      data: { refreshTokenHash: await bcrypt.hash(refreshToken, 10), lastUsedAt: new Date() },
+    // Conditional on the previous hash: of two concurrent refreshes with the same token, only one rotates.
+    const rotated = await this.prisma.userSession.updateMany({
+      where: { id: session.id, revokedAt: null, ...(previousHash ? { refreshTokenHash: previousHash } : {}) },
+      data: { refreshTokenHash: digest(refreshToken), lastUsedAt: new Date() },
     });
+    if (rotated.count !== 1) throw new UnauthorizedException('Refresh token revoked');
     return { accessToken, refreshToken, user: publicUser(user) };
   }
 }

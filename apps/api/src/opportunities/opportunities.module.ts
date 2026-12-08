@@ -8,7 +8,7 @@ import { JwtAuthGuard, OptionalJwtAuthGuard, PermissionsGuard } from '../auth/gu
 import { AuthUser, CurrentUser, RequirePermissions, can } from '../auth/decorators';
 import { PageQuery, paged, skipTake } from '../common/pagination';
 import { uniqueSlug } from '../common/util';
-import { money } from '../common/decimal';
+import { D, money } from '../common/decimal';
 import { AuditService } from '../platform/audit.service';
 import { NotificationsService } from '../platform/notifications.service';
 
@@ -144,7 +144,7 @@ export class OpportunitiesService {
     await this.assertPublisher(user, d.providerOrgId);
     const isOwnOrg = !!d.providerOrgId;
     if (!isOwnOrg && !d.sourceUrl) throw new BadRequestException('Third-party opportunities need a source URL');
-    if (d.amountMin && d.amountMax && Number(d.amountMin) > Number(d.amountMax)) throw new BadRequestException('Minimum amount exceeds maximum');
+    if (d.amountMin && d.amountMax && D(d.amountMin).gt(D(d.amountMax))) throw new BadRequestException('Minimum amount exceeds maximum');
     const slug = await uniqueSlug(d.title, (s) => this.prisma.opportunity.findUnique({ where: { slug: s } }));
     const { submit, deadline, startDate, lastCheckedAt, sourcePublishedAt, ...rest } = d;
     const o = await this.prisma.opportunity.create({

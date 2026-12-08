@@ -168,6 +168,8 @@ export class AdminController {
   @Patch('users/:id/status') @RequirePermissions('users.manage')
   async setStatus(@CurrentUser() me: AuthUser, @Param('id') id: string, @Body() d: StatusDto) {
     if (id === me.id) throw new BadRequestException('You cannot change your own status');
+    const target = await this.prisma.userRole.findFirst({ where: { userId: id, role: 'SUPER_ADMIN' } });
+    if (target && !me.roles.includes('SUPER_ADMIN')) throw new ForbiddenException('Only a super admin can change the status of a super admin');
     await this.prisma.user.update({ where: { id }, data: { status: d.status } });
     if (d.status === 'SUSPENDED') await this.prisma.userSession.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
     await this.audit.log(me.id, `user.${d.status.toLowerCase()}`, 'User', id, { reason: d.reason });

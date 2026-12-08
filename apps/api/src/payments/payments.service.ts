@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit, ConflictException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { randomBytes } from 'crypto';
@@ -201,10 +201,20 @@ export class PaymentsService implements OnModuleInit {
     const amount = amountCents ?? remaining;
     if (amount < 1 || amount > remaining) throw new BadRequestException(`Refund must be between 1 and ${remaining} cents`);
     const provider = this.provider(d.payment.provider);
+    // Reserve the amount atomically so two concurrent refunds cannot exceed the donation.
+    const reserved = await this.prisma.donation.updateMany({ where: { id: d.id, refundedCents: d.refundedCents }, data: { refundedCents: { increment: amount } } });
+    if (reserved.count !== 1) throw new ConflictException('Another refund for this donation is in progress — reload and try again');
     const refund = await this.prisma.refund.create({ data: { paymentId: d.payment.id, amountCents: amount, reason, requestedById: user.id } });
-    const r = await provider.refund(d.payment.providerRef ?? '', amount, `refund_${refund.id}`);
+    let r: Awaited<ReturnType<typeof provider.refund>>;
+    try {
+      r = await provider.refund(d.payment.providerRef ?? '', amount, `refund_${refund.id}`);
+    } catch (e) {
+      r = { status: 'FAILED', error: (e as Error).message };
+    }
     if (r.status !== 'SUCCEEDED') {
       await this.prisma.refund.update({ where: { id: refund.id }, data: { status: r.status, providerRef: r.providerRef } });
+      // A failed refund releases the reservation; a pending one keeps it until the provider confirms.
+      if (r.status === 'FAILED') await this.prisma.donation.update({ where: { id: d.id }, data: { refundedCents: { decrement: amount } } });
       await this.audit.log(user.id, 'donation.refund_' + r.status.toLowerCase(), 'Donation', d.id, { amount, error: r.error ?? null });
       if (r.status === 'FAILED') throw new BadRequestException(r.error ?? 'Refund failed at the provider');
       return { refundId: refund.id, status: r.status };
@@ -212,7 +222,7 @@ export class PaymentsService implements OnModuleInit {
     const full = amount === remaining;
     await this.prisma.$transaction([
       this.prisma.refund.update({ where: { id: refund.id }, data: { status: 'SUCCEEDED', providerRef: r.providerRef } }),
-      this.prisma.donation.update({ where: { id: d.id }, data: { refundedCents: { increment: amount }, status: full ? 'REFUNDED' : 'PARTIALLY_REFUNDED' } }),
+      this.prisma.donation.update({ where: { id: d.id }, data: { status: full ? 'REFUNDED' : 'PARTIALLY_REFUNDED' } }),
       this.prisma.payment.update({ where: { id: d.payment.id }, data: { status: full ? 'REFUNDED' : 'PARTIALLY_REFUNDED' } }),
       this.prisma.campaign.update({ where: { id: d.campaignId }, data: { raisedCents: { decrement: amount }, ...(full ? { supporterCount: { decrement: 1 } } : {}) } }),
       this.prisma.transaction.create({ data: { type: 'REFUND', amountCents: -amount, currency: d.currency, campaignId: d.campaignId, donationId: d.id, refundId: refund.id } }),

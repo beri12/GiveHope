@@ -5,7 +5,7 @@ import { AuthUser, can } from '../auth/decorators';
 import { assertCanManage, assertOrgRole } from '../common/access';
 import { paged, skipTake } from '../common/pagination';
 import { uniqueSlug } from '../common/util';
-import { money } from '../common/decimal';
+import { D, money } from '../common/decimal';
 import { AuditService } from '../platform/audit.service';
 import { NotificationsService } from '../platform/notifications.service';
 import { ActivityService } from '../platform/activity.service';
@@ -112,7 +112,7 @@ export class FacilitationService {
     if (d.organizationId) await assertOrgRole(this.prisma, d.organizationId, user, 'EDITOR');
     if (d.projectId) await assertCanManage(this.prisma, user, await this.prisma.project.findUnique({ where: { id: d.projectId } }));
     if (d.innovationId) await assertCanManage(this.prisma, user, await this.prisma.innovation.findUnique({ where: { id: d.innovationId } }));
-    if (d.budgetMin && d.budgetMax && Number(d.budgetMin) > Number(d.budgetMax)) throw new BadRequestException('Minimum budget exceeds maximum');
+    if (d.budgetMin && d.budgetMax && D(d.budgetMin).gt(D(d.budgetMax))) throw new BadRequestException('Minimum budget exceeds maximum');
     const { submit, details, ...rest } = d;
     const r = await this.prisma.facilitationRequest.create({
       data: { ...rest, details: details as Prisma.InputJsonValue, ownerId: user.id, status: submit ? 'OPEN' : 'DRAFT' },

@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser, can } from '../auth/decorators';
@@ -130,10 +130,10 @@ export class DonationsService {
 
   // ── Balances & withdrawals ──
 
-  async balance(campaignId: string) {
+  async balance(campaignId: string, db: Pick<PrismaService, 'transaction' | 'withdrawal'> = this.prisma) {
     const [ledger, pending] = await Promise.all([
-      this.prisma.transaction.groupBy({ by: ['type'], where: { campaignId, type: { in: ['DONATION', 'PLATFORM_FEE', 'REFUND', 'WITHDRAWAL'] } }, _sum: { amountCents: true } }),
-      this.prisma.withdrawal.aggregate({ where: { campaignId, status: { in: ['REQUESTED', 'APPROVED'] } }, _sum: { amountCents: true } }),
+      db.transaction.groupBy({ by: ['type'], where: { campaignId, type: { in: ['DONATION', 'PLATFORM_FEE', 'REFUND', 'WITHDRAWAL'] } }, _sum: { amountCents: true } }),
+      db.withdrawal.aggregate({ where: { campaignId, status: { in: ['REQUESTED', 'APPROVED'] } }, _sum: { amountCents: true } }),
     ]);
     const by = Object.fromEntries(ledger.map((l) => [l.type, l._sum.amountCents ?? 0])) as Record<string, number>;
     const ledgerBalance = (by.DONATION ?? 0) + (by.PLATFORM_FEE ?? 0) + (by.REFUND ?? 0) + (by.WITHDRAWAL ?? 0);
@@ -163,10 +163,12 @@ export class DonationsService {
       if (!m || !['OWNER', 'ADMIN', 'FINANCE'].includes(m.role)) throw new ForbiddenException('Only the organizer or organization finance staff can request withdrawals');
     }
     if (LOOKS_LIKE_ACCOUNT.test(dto.destination)) throw new BadRequestException('Enter a masked label (e.g. "Bank ••4821"), not a full account number');
-    const { availableCents } = await this.balance(campaignId);
-    if (dto.amountCents > availableCents) throw new BadRequestException(`Amount exceeds the available balance (${availableCents} cents)`);
-    const w = await this.prisma.withdrawal.create({
-      data: { campaignId, requestedById: user.id, amountCents: dto.amountCents, currency: c.currency, destination: dto.destination },
+    // Serialise withdrawal requests per campaign so concurrent requests cannot overdraw the balance.
+    const w = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${campaignId}))`;
+      const { availableCents } = await this.balance(campaignId, tx as never);
+      if (dto.amountCents > availableCents) throw new BadRequestException(`Amount exceeds the available balance (${availableCents} cents)`);
+      return tx.withdrawal.create({ data: { campaignId, requestedById: user.id, amountCents: dto.amountCents, currency: c.currency, destination: dto.destination } });
     });
     await this.audit.log(user.id, 'withdrawal.request', 'Withdrawal', w.id, { amountCents: dto.amountCents });
     return w;
@@ -194,11 +196,15 @@ export class DonationsService {
     if (dto.action === 'MARK_PAID' && w.status !== 'APPROVED') throw new BadRequestException('Only approved withdrawals can be marked paid');
 
     const status = ({ APPROVE: 'APPROVED', REJECT: 'REJECTED', MARK_PAID: 'PAID' } as const)[dto.action];
-    const ops = [this.prisma.withdrawal.update({ where: { id }, data: { status, reviewerId: user.id, reviewNote: dto.note ?? null } })];
-    if (status === 'PAID') {
-      ops.push(this.prisma.transaction.create({ data: { type: 'WITHDRAWAL', amountCents: -w.amountCents, currency: w.currency, campaignId: w.campaignId, withdrawalId: w.id } }) as never);
-    }
-    const [updated] = await this.prisma.$transaction(ops);
+    // Conditional on the status we checked, so a double-submit cannot write the ledger twice.
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const res = await tx.withdrawal.updateMany({ where: { id, status: w.status }, data: { status, reviewerId: user.id, reviewNote: dto.note ?? null } });
+      if (res.count !== 1) throw new ConflictException('This withdrawal was changed by someone else — reload and try again');
+      if (status === 'PAID') {
+        await tx.transaction.create({ data: { type: 'WITHDRAWAL', amountCents: -w.amountCents, currency: w.currency, campaignId: w.campaignId, withdrawalId: w.id } });
+      }
+      return tx.withdrawal.findUniqueOrThrow({ where: { id } });
+    });
     await this.audit.log(user.id, `withdrawal.${dto.action.toLowerCase()}`, 'Withdrawal', id, { note: dto.note ?? null });
     await this.notify.notify(w.requestedById, 'withdrawal.status', `Withdrawal ${status.toLowerCase()}`, dto.note, '/dashboard/fundraising', { email: true });
     return updated;
