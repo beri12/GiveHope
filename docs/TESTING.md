@@ -30,3 +30,13 @@ Requirements: API and web running locally with the demo seed (`npm run db:seed`)
 
 * Proven: payments only count after a valid signed webhook; duplicates, bad signatures and amount mismatches are rejected; refunds and withdrawals cannot exceed balances even concurrently; private donor and innovation data stay private; staff permissions are scoped; users cannot grant themselves roles or publish/verify their own content.
 * Not proven: Stripe against Stripe’s servers, email delivery, behaviour under production load, accessibility beyond manual checks, mobile browsers other than Chromium’s responsive mode.
+
+## One-command local check
+
+```bash
+npm run check:local            # or: bash scripts/local-check.sh --skip-e2e
+```
+
+Runs migrations, type-checks, API unit and e2e tests, re-seeds the demo data, builds, starts the built API (port 4000)
+and web app (port 3000), waits for both, then runs `scripts/browser/smoke.js` and `scripts/browser/journey.js`.
+Server output goes to `.local-api.log` and `.local-web.log`. It stops at the first failure.

@@ -8,6 +8,7 @@ import { INNOVATION_CATEGORIES, INNOVATION_STAGES, SUPPORT_TYPES } from '@/lib/c
 import { Field, InlineError, Loading, StatusBadge } from '@/components/ui';
 import { MultiPick, OrgPicker, Select, Steps, URL_HINT, lines } from '@/components/forms';
 import { humanize } from '@/lib/format';
+import { isSample } from '@/components/ui/Photo'; // demo AI sample covers are site paths, not editable URLs
 
 const STEPS = ['Basics', 'Summary', 'Problem', 'Solution', 'Users', 'Stage', 'Team', 'Media', 'Support', 'Privacy', 'Review'];
 const EMPTY = { title: '', category: '', summary: '', problem: '', solution: '', targetUsers: '', country: '', location: '', stage: '', teamDescription: '', coverUrl: '', prototypeUrl: '', videoUrl: '', images: '', supportNeeded: [] as string[], fundingNeeded: '', visibility: 'PUBLIC', confidentialNotes: '', organizationId: '' };
@@ -31,7 +32,7 @@ export function InnovationWizard({ id: initialId }: { id?: string }) {
     setMeta(full);
     setF({
       title: full.title ?? '', category: full.category ?? '', summary: full.summary ?? '', problem: full.problem ?? '', solution: full.solution ?? '', targetUsers: full.targetUsers ?? '',
-      country: full.country ?? '', location: full.location ?? '', stage: full.stage ?? '', teamDescription: full.teamDescription ?? '', coverUrl: full.coverUrl ?? '', prototypeUrl: full.prototypeUrl ?? '',
+      country: full.country ?? '', location: full.location ?? '', stage: full.stage ?? '', teamDescription: full.teamDescription ?? '', coverUrl: isSample(full.coverUrl) ? '' : full.coverUrl ?? '', prototypeUrl: full.prototypeUrl ?? '',
       videoUrl: full.videoUrl ?? '', images: (full.images ?? []).join('\n'), supportNeeded: full.supportNeeded ?? [], fundingNeeded: full.fundingNeededCents ? String(full.fundingNeededCents / 100) : '',
       visibility: full.visibility ?? 'PUBLIC', confidentialNotes: full.confidentialNotes ?? '', organizationId: full.organizationId ?? '',
     });

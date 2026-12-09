@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { isSample, SampleBadge } from '@/components/ui/Photo';
 
 const PALETTES: Record<string, [string, string]> = {
   fundraising: ['#F6F0E7', '#FFE4F1'], innovation: ['#F6F0E7', '#E0F2FE'], project: ['#F6F0E7', '#DCFCE7'],
@@ -7,6 +8,12 @@ const PALETTES: Record<string, [string, string]> = {
 
 /** Shows the uploaded image, or a neutral module-coloured panel (never stock photos presented as real). */
 export function Cover({ src, alt, className, kind = 'fundraising', label }: { src?: string | null; alt: string; className?: string; kind?: keyof typeof PALETTES; label?: string }) {
+  if (src && isSample(src)) return (
+    <div className={clsx('relative h-full w-full', className)}>
+      <img src={src} alt={alt} className="h-full w-full object-cover" loading="lazy" />
+      <SampleBadge />
+    </div>
+  );
   if (src) return <img src={src} alt={alt} className={clsx('h-full w-full object-cover', className)} loading="lazy" />;
   const [a, b] = PALETTES[kind] ?? PALETTES.fundraising;
   return (

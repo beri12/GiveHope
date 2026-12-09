@@ -7,6 +7,8 @@
  */
 import { BudgetCategory, Category, InnovationCategory, InnovationStage, OpportunityType, PrismaClient, ProjectCategory, RoleKey, ServiceCategory } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 const prisma = new PrismaClient();
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
@@ -266,6 +268,18 @@ async function main() {
     { code: 'provider-premium', name: 'Provider Premium', audience: 'SERVICE_PROVIDER', priceCents: 1900, features: ['Highlighted profile (labelled “Sponsored”)', 'Unlimited service listings', 'Proposal templates'], sortOrder: 1 },
   ] });
 
+  // ── Sample covers: AI-generated images in apps/web/public/images/demo (scripts/images), labelled on the site ──
+  const demoDir = join(__dirname, '../../web/public/images/demo');
+  const cover = (slug: string) => (existsSync(join(demoDir, `${slug}.sample.jpg`)) ? `/images/demo/${slug}.sample.jpg` : null);
+  let covers = 0;
+  for (const model of ['campaign', 'innovation', 'project'] as const) {
+    const delegate = prisma[model] as unknown as { findMany: (a: object) => Promise<Array<{ id: string; slug: string }>>; update: (a: object) => Promise<unknown> };
+    for (const r of await delegate.findMany({ where: { isDemo: true }, select: { id: true, slug: true } })) {
+      const url = cover(r.slug);
+      if (url) { await delegate.update({ where: { id: r.id }, data: { coverUrl: url } }); covers++; }
+    }
+  }
+  console.log(`Sample covers attached: ${covers}`);
   console.log(`Seeded demo data. Password for every account: ${PASSWORD}`);
 }
 

@@ -1,0 +1,71 @@
+# Sample (AI-generated) photos for local testing and demos. One per line: output path | width | height | prompt
+# Paths are relative to apps/web/public/images. Files end in .sample.jpg so the site labels them as samples and
+# a real upload named <slot>.jpg always wins. Regenerate with: bash scripts/images/generate-samples.sh
+home-hero.sample.jpg|1600|900|diverse group of community volunteers planting a garden together, smiling, golden hour
+home-hero-split.sample.jpg|960|1200|young woman holding a seedling in cupped hands at a community garden, warm light
+home-start.sample.jpg|1200|960|people sketching ideas on sticky notes at a bright community workshop table
+home-voices.sample.jpg|1200|900|neighbours talking over coffee at an outdoor community event, relaxed and friendly
+home-partner.sample.jpg|1600|900|small team shaking hands in a sunny modern office with plants
+about-hero.sample.jpg|1600|900|wide view of a lively town square market at sunrise with people walking
+about-wide.sample.jpg|1600|700|volunteers unloading boxes of food from a van in front of a community centre
+about-story-1.sample.jpg|900|900|close up of hands writing a plan in a notebook beside a laptop
+about-story-2.sample.jpg|900|900|teacher helping students at a classroom computer
+about-story-3.sample.jpg|900|900|farmer checking crops in a green field in the morning
+about-story-4.sample.jpg|900|900|engineers assembling a small solar panel on a workbench
+about-vision.sample.jpg|1600|800|aerial view of green hills and a small village with solar panels at golden hour
+about-team.sample.jpg|1400|900|small diverse team laughing around a meeting table in a bright office
+guide-hero.sample.jpg|1600|900|person at a desk planning a fundraiser on a laptop with a cup of tea
+guide-wide.sample.jpg|1800|700|long table with people collaborating at a community hackathon
+guide-cta.sample.jpg|1400|900|friendly volunteer holding a clipboard outside a community hall
+help-hero.sample.jpg|1600|900|support team member with headset smiling at a desk
+help-cta.sample.jpg|1400|900|two people looking at a phone together, helping each other
+faq-hero.sample.jpg|1600|900|bright reading corner with books and plants, calm atmosphere
+faq-getting-started.sample.jpg|1200|900|person opening a laptop at a sunny kitchen table
+faq-giving.sample.jpg|1200|900|hands placing a heart shaped paper note into a glass jar
+faq-fundraising.sample.jpg|1200|900|group of runners at a charity fun run, colourful
+faq-ideas-projects.sample.jpg|1200|900|prototype gadgets and sketches on a maker workbench
+faq-account.sample.jpg|1200|900|smartphone on a desk next to a notebook and a plant
+faq-membership.sample.jpg|1200|900|community members gathered in a circle in a meeting hall
+faq-cta.sample.jpg|1400|900|friendly receptionist welcoming visitors at a community office
+contact-hero.sample.jpg|1200|900|cosy office corner with a desk, plants and a window
+impact-hero.sample.jpg|1200|900|newly built water pump in a rural village with children walking past, wide shot
+impact-wide.sample.jpg|1800|700|rows of young trees freshly planted along a river bank
+impact-members.sample.jpg|1200|900|volunteers in matching shirts sorting donations in a warehouse
+testimonials-hero.sample.jpg|1600|900|crowd at an outdoor community celebration with string lights
+testimonials-cta.sample.jpg|1400|900|two friends hugging at a community event
+team-hero.sample.jpg|1200|900|modern open plan office with plants and people working
+team-office-1.sample.jpg|900|900|office kitchen with plants and a coffee machine
+team-office-2.sample.jpg|900|900|meeting room with a whiteboard full of sketches
+team-office-3.sample.jpg|900|900|quiet desk by a window with a laptop
+team-office-4.sample.jpg|900|900|office lounge with sofas and bookshelves
+team-cta.sample.jpg|1400|900|team celebrating with a high five in an office
+careers-hero.sample.jpg|1600|900|people collaborating at laptops in a sunny coworking space
+careers-themes.sample.jpg|1200|900|person presenting ideas on a whiteboard to colleagues
+careers-wide.sample.jpg|1800|700|team walking together outside a modern building
+careers-cta.sample.jpg|1400|900|person on a video call at a home desk, smiling
+membership-hero.sample.jpg|1800|700|wide shot of a nonprofit office with staff working together
+membership-tools.sample.jpg|1200|900|laptop showing charts on a desk with a notebook
+membership-facilitation.sample.jpg|1200|900|two professionals having a friendly meeting over documents
+membership-free.sample.jpg|1200|900|smiling volunteer holding a donation box outdoors
+membership-change.sample.jpg|1600|900|community building a playground together on a sunny day
+membership-cta.sample.jpg|1400|900|handshake between two people across a table
+stories-hero.sample.jpg|1800|700|collage-like wide view of a busy neighbourhood street festival
+auth.sample.jpg|1600|1000|hands holding a small potted plant with soft pink background
+demo/help-amara-get-life-saving-heart-surgery.sample.jpg|1200|800|calm children's hospital hallway with colourful murals, no people
+demo/rebuild-the-riverside-community-garden.sample.jpg|1200|800|raised garden beds and a small greenhouse in a community garden
+demo/scholarships-for-first-generation-engineers.sample.jpg|1200|800|engineering students working on a robot in a university lab
+demo/emergency-relief-for-flooded-families-in-valencia.sample.jpg|1200|800|volunteers handing out water bottles and food boxes after a flood in a spanish street
+demo/a-second-chance-shelter-for-senior-dogs.sample.jpg|1200|800|happy old golden retriever lying on a blanket in a dog shelter
+demo/plant-10-000-trees-along-the-tana-river.sample.jpg|1200|800|students planting tree saplings along a river bank in kenya
+demo/help-the-nguyen-family-after-the-house-fire.sample.jpg|1200|800|boxes of household donations and blankets stacked in a community hall
+demo/open-mama-rosa-s-bakery-in-our-neighborhood.sample.jpg|1200|800|small bakery storefront with fresh bread in the window
+demo/clean-water-for-12-villages-in-malawi.sample.jpg|1200|800|hand water pump at a rural borehole in malawi with jerry cans
+demo/legal-aid-for-tenants-facing-eviction.sample.jpg|1200|800|row of apartment building doorways in brooklyn, daylight
+demo/a-digital-learning-lab-for-lakeside-school.sample.jpg|1200|800|classroom with rows of laptops and a solar panel visible through the window
+demo/school-meals-for-the-winter-term.sample.jpg|1200|800|school canteen tray with hot soup and bread
+demo/pocket-soil-lab-for-smallholder-farmers.sample.jpg|1200|800|handheld soil testing device on dark soil next to a smartphone
+demo/offline-first-maths-tutor-for-rural-classrooms.sample.jpg|1200|800|tablet showing a maths exercise on a wooden school desk
+demo/solar-cold-box-for-village-clinics.sample.jpg|1200|800|portable insulated cold box with a small solar panel outside a rural clinic
+demo/twelve-boreholes-for-dedza-district.sample.jpg|1200|800|drilling rig at a borehole site in rural malawi
+demo/digital-learning-lab-at-lakeside-school.sample.jpg|1200|800|computer lab with teacher training session in ghana
+demo/mangrove-nursery-run-by-coastal-schools.sample.jpg|1200|800|mangrove seedlings in a nursery by the coast

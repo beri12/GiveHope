@@ -6,6 +6,7 @@ import { useApi } from '@/lib/hooks';
 import { CURRENCIES, PARTNER_TYPES, PROJECT_CATEGORIES } from '@/lib/categories';
 import { Field, InlineError } from '@/components/ui';
 import { MultiPick, OrgPicker, Select, URL_HINT, lines } from '@/components/forms';
+import { isSample } from '@/components/ui/Photo'; // demo AI sample covers are site paths, not editable URLs
 
 const d10 = (v?: string | null) => (v ? String(v).slice(0, 10) : '');
 
@@ -17,7 +18,7 @@ export function ProjectForm({ project, onSaved }: { project?: any; onSaved: (p: 
     problem: p.problem ?? '', objectives: p.objectives ?? '', description: p.description ?? '', implementingOrg: p.implementingOrg ?? '',
     targetBeneficiaries: p.targetBeneficiaries ?? '', beneficiaryCount: p.beneficiaryCount != null ? String(p.beneficiaryCount) : '', expectedResults: p.expectedResults ?? '',
     startDate: d10(p.startDate), endDate: d10(p.endDate), currency: p.currency ?? 'usd', requiredPartners: (p.requiredPartners ?? []) as string[], requiredSkills: (p.requiredSkills ?? []).join(', '),
-    risks: p.risks ?? '', indicators: p.indicators ?? '', coverUrl: p.coverUrl ?? '', videoUrl: p.videoUrl ?? '', organizationId: p.organizationId ?? '', campaignId: p.campaignId ?? '',
+    risks: p.risks ?? '', indicators: p.indicators ?? '', coverUrl: isSample(p.coverUrl) ? '' : p.coverUrl ?? '', videoUrl: p.videoUrl ?? '', organizationId: p.organizationId ?? '', campaignId: p.campaignId ?? '',
   });
   const myCampaigns = useApi<any[]>('/campaigns/mine');
   const [busy, setBusy] = useState(false);

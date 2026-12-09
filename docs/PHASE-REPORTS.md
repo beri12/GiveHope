@@ -75,7 +75,8 @@ Commits on branch `claude/charming-hypatia-xkyhdp`, starting from `aa7953c` (the
   * Team members, job openings and testimonials come from `src/lib/site-content.ts` and start empty — no invented people, jobs or quotes. Every statistic on these pages is read live from the API.
 * **APIs:** `GET /stories` (public updates feed); support topics `support`, `membership`, `careers`.
 * **Tests:** stories feed e2e (private innovations and draft fundraisers excluded); browser smoke covers the new pages and all hero options; no page wider than a 390px phone screen.
-* **Known issues:** no photos are included — every slot shows a placeholder until photos are added. The reference illustrations are not reproduced. Pages from the reference that need content we don’t have (team, open positions, testimonials) show honest empty states.
+* **Photos (update):** AI-generated sample photos fill every slot and the demo records’ covers for local testing (`scripts/images/generate-samples.sh`, prompts in `scripts/images/samples.txt`). Each shows an “AI sample image” label; a real upload named `<slot>.jpg` replaces it, and `SAMPLE_PHOTOS=off` hides them all. The edit forms leave a sample cover untouched.
+* **Known issues:** the sample photos are placeholders, not real members, beneficiaries or results — replace them before launch. The reference illustrations are not reproduced. Pages from the reference that need content we don’t have (team, open positions, testimonials) show honest empty states.
 
 ---
 
@@ -92,4 +93,4 @@ Commits on branch `claude/charming-hypatia-xkyhdp`, starting from `aa7953c` (the
 | Public verification-status endpoint | Unauthenticated by design (status only); review if subjects should be hidden |
 | Plan billing | Plans/subscriptions/invoices are records only |
 | Legal review | No compliance claim is made |
-| Photos | Add files to `apps/web/public/images/` (slot list in the README there) |
+| Photos | Replace the AI samples with real files in `apps/web/public/images/` (slot list in the README there) |

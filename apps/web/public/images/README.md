@@ -5,6 +5,11 @@ Every photo on the marketing pages is a named **slot**. To fill one, save a file
 files is read when the app starts or builds, so no request is made for photos that aren’t there; an empty slot
 shows a neutral placeholder (with the slot name outside production).
 
+**Sample photos.** The `*.sample.jpg` files (and `demo/*.sample.jpg`, used as covers by the seeded demo records) are
+AI-generated placeholders made with `bash scripts/images/generate-samples.sh` (prompts in `scripts/images/samples.txt`).
+The site marks each one “AI sample image”. A real file named `<slot>.jpg` takes priority, and `SAMPLE_PHOTOS=off` at
+build time hides all samples. Delete them before launch.
+
 Use photos you have the rights to. Don’t use stock photos in a way that presents them as real members,
 beneficiaries or results. Fundraiser, project and innovation images come from their own pages, not from here.
 

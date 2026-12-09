@@ -42,7 +42,7 @@ API (`apps/api/.env.example` has every variable with comments):
 
 Web: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_BRAND_NAME`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_HERO_VARIANT` (`centered`, `split` or `search`).
 
-Site photos live in `apps/web/public/images/` (see the README there). The list of photo files is read at build time, so rebuild after adding photos.
+Site photos live in `apps/web/public/images/` (see the README there). The list of photo files is read at build time, so rebuild after adding photos. The repository ships AI-generated sample photos (`*.sample.jpg`, labelled on the site); set `SAMPLE_PHOTOS=off` at build time to hide them, and re-run the seed (`npm run db:seed`) to attach sample covers to the demo records.
 
 ## Production checklist
 

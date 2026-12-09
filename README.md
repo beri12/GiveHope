@@ -36,9 +36,10 @@ cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
 npm run db:migrate      # prisma migrate dev
 npm run db:seed         # fictional demo data (refuses to run in production)
-npm run dev:api         # http://localhost:4000/api  ·  Swagger: http://localhost:4000/docs
-npm run dev:web         # http://localhost:3000
+npm run dev             # API http://localhost:4000/api (Swagger /docs) + web http://localhost:3000; Ctrl-C stops both
 ```
+
+`npm run dev:api` and `npm run dev:web` start them separately.
 
 **Upgrading a database created by the original GiveHope app?** Its tables match the baseline migration. Mark it as applied once, then deploy:
 
@@ -81,6 +82,8 @@ npm run test:e2e    # end-to-end against a separate database (givehope_test) —
 cd ../web && npx tsc --noEmit && npx next build
 ```
 
+**Everything at once:** `npm run check:local` migrates, type-checks, runs unit and e2e tests, re-seeds the demo data, builds both apps, starts them, and runs the browser smoke test and user journey against the running pair (`--skip-e2e` skips the e2e suite). Stop any server on ports 3000/4000 first.
+
 See `docs/TESTING.md` for the test database setup and the browser smoke test.
 
 ## Documentation
@@ -109,4 +112,4 @@ See `docs/TESTING.md` for the test database setup and the browser smoke test.
 * **Subscription plans** are records only; there is no online billing.
 * **Legal and regulatory compliance** (charity/fundraising law, payments, data protection, tax receipts) has **not** been reviewed. Nothing in the product claims compliance.
 * **Refresh-token storage changed** to SHA-256 digests: sessions created before this change are invalid and users must sign in again once.
-* **Photos** are not included. Each page has named photo slots; add files as described in `apps/web/public/images/README.md`. Team members, job openings and testimonials are edited in `apps/web/src/lib/site-content.ts` and start empty.
+* **Photos** are AI-generated samples for now (`*.sample.jpg`, each labelled “AI sample image” on the site). Replace them by adding real files named after each slot, as described in `apps/web/public/images/README.md`; a real file always wins over a sample. Team members, job openings and testimonials are edited in `apps/web/src/lib/site-content.ts` and start empty.

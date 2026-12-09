@@ -12,6 +12,7 @@ import { Card, Empty, ErrorState, Field, InlineError, Loading, PageHeader, Progr
 import { Select, URL_HINT } from '@/components/forms';
 import { PostUpdate } from '@/components/dashboard/PostUpdate';
 import { RequestVerification } from '@/components/dashboard/RequestVerification';
+import { isSample } from '@/components/ui/Photo'; // demo AI sample covers are site paths, not editable URLs
 
 type Tab = 'overview' | 'edit' | 'updates' | 'supporters' | 'finance';
 
@@ -75,7 +76,7 @@ function ManageCampaign() {
 function EditForm({ c, onSaved }: { c: any; onSaved: () => void }) {
   const [f, setF] = useState({
     title: c.title, story: c.story, category: c.category, location: c.location ?? '', region: c.region ?? '', goal: String(Math.round(c.goalCents / 100)), currency: c.currency,
-    endsAt: c.endsAt ? c.endsAt.slice(0, 10) : '', coverUrl: c.coverUrl ?? '', videoUrl: c.videoUrl ?? '', beneficiaryName: c.beneficiaryName ?? '',
+    endsAt: c.endsAt ? c.endsAt.slice(0, 10) : '', coverUrl: isSample(c.coverUrl) ? '' : c.coverUrl ?? '', videoUrl: c.videoUrl ?? '', beneficiaryName: c.beneficiaryName ?? '',
   });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
