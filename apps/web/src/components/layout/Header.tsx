@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { Bell, ChevronDown, Handshake, HeartHandshake, Lightbulb, LogOut, Menu, MessageSquare, Rocket, Search, Shield, X, FolderKanban, LayoutDashboard } from 'lucide-react';
+import { Bell, ChevronDown, Handshake, HeartHandshake, Lightbulb, LogOut, Menu, MessageSquare, PenLine, Rocket, Search, Shield, X, FolderKanban, LayoutDashboard } from 'lucide-react';
 import { Logo } from './Logo';
 import { useAuth } from '@/lib/auth';
 import { Avatar } from '@/components/ui';
@@ -53,23 +53,23 @@ export function Header() {
   const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
-      <div className="container flex items-center gap-3 py-3">
+    <header className="sticky top-0 z-40 border-b border-line/70 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex max-w-[1600px] items-center gap-3 px-5 py-3 lg:px-8">
         <Logo />
-        <nav className="ml-4 hidden items-center min-[1500px]:flex" aria-label="Main">
+        <nav className="ml-auto hidden items-center min-[1340px]:flex" aria-label="Main">
           {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={clsx('whitespace-nowrap rounded-full px-2.5 py-2 text-[13.5px] font-bold hover:bg-surface hover:no-underline', active(n.href) ? 'text-brand' : 'text-ink')}>{n.label}</Link>
+            <Link key={n.href} href={n.href} className={clsx('whitespace-nowrap px-2 py-2 text-[14px] font-medium hover:text-brand hover:no-underline', active(n.href) ? 'text-brand' : 'text-ink')}>{n.label}</Link>
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
-          <Link href="/search" aria-label="Search" className="grid h-10 w-10 place-items-center rounded-full hover:bg-surface"><Search className="h-[18px] w-[18px]" /></Link>
+        <div className="ml-auto flex items-center gap-2 min-[1340px]:ml-2">
+          <Link href="/search" aria-label="Search" className="grid h-10 w-10 place-items-center rounded-md text-ink hover:bg-sand"><Search className="h-[18px] w-[18px]" /></Link>
           <div ref={startRef} className="relative hidden sm:block">
-            <button onClick={() => setStart(!start)} aria-expanded={start} aria-haspopup="menu" className="btn-primary px-5 py-2.5 text-sm">Start Something <ChevronDown className="h-4 w-4" /></button>
+            <button onClick={() => setStart(!start)} aria-expanded={start} aria-haspopup="menu" className="btn-primary px-4 py-2.5 text-sm"><PenLine className="h-4 w-4" />Start Something <ChevronDown className="h-4 w-4" /></button>
             {start && (
-              <div role="menu" className="absolute right-0 mt-2 w-80 rounded-2xl border border-line bg-white p-2 shadow-float">
+              <div role="menu" className="absolute right-0 mt-2 w-80 rounded-lg border border-line bg-white p-2 shadow-float">
                 {START.map((s) => (
-                  <Link key={s.href} role="menuitem" href={s.href} className="flex gap-3 rounded-xl p-3 text-ink hover:bg-surface hover:no-underline">
+                  <Link key={s.href} role="menuitem" href={s.href} className="flex gap-3 rounded-xl p-3 text-ink hover:bg-sand hover:no-underline">
                     <s.icon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
                     <span><span className="block text-sm font-black">{s.label}</span><span className="text-xs text-muted">{s.body}</span></span>
                   </Link>
@@ -80,19 +80,21 @@ export function Header() {
 
           {ready && !user && (
             <>
-              <Link href="/auth" className="hidden whitespace-nowrap px-2 py-2 text-sm font-extrabold text-ink hover:no-underline md:block">Sign In</Link>
-              <Link href="/auth?mode=register" className="btn-ghost hidden whitespace-nowrap px-4 py-2.5 text-sm hover:no-underline md:inline-flex">Get Started</Link>
+              <span className="hidden overflow-hidden rounded-md md:flex">
+                <Link href="/auth" className="whitespace-nowrap bg-brand-light px-4 py-2.5 text-sm font-semibold text-brand-ink hover:bg-brand hover:text-white hover:no-underline">Sign In</Link>
+                <Link href="/auth?mode=register" className="whitespace-nowrap bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-black hover:no-underline">Get Started</Link>
+              </span>
             </>
           )}
           {user && (
             <>
-              <Link href="/messages" aria-label="Messages" className="hidden h-10 w-10 place-items-center rounded-full hover:bg-surface md:grid"><MessageSquare className="h-[18px] w-[18px]" /></Link>
-              <Link href="/notifications" aria-label={`Notifications${user.unreadNotifications ? `, ${user.unreadNotifications} unread` : ''}`} className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-surface">
+              <Link href="/messages" aria-label="Messages" className="hidden h-10 w-10 place-items-center rounded-full hover:bg-sand md:grid"><MessageSquare className="h-[18px] w-[18px]" /></Link>
+              <Link href="/notifications" aria-label={`Notifications${user.unreadNotifications ? `, ${user.unreadNotifications} unread` : ''}`} className="relative grid h-10 w-10 place-items-center rounded-full hover:bg-sand">
                 <Bell className="h-[18px] w-[18px]" />
                 {!!user.unreadNotifications && <span className="absolute right-1.5 top-1.5 min-w-[16px] rounded-full bg-brand px-1 text-center text-[10px] font-black leading-4 text-white">{user.unreadNotifications > 9 ? '9+' : user.unreadNotifications}</span>}
               </Link>
               <div ref={menuRef} className="relative">
-                <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-haspopup="menu" aria-label="Account menu" className="flex items-center gap-1 rounded-full p-1 hover:bg-surface">
+                <button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-haspopup="menu" aria-label="Account menu" className="flex items-center gap-1 rounded-full p-1 hover:bg-sand">
                   <Avatar name={user.name} src={user.avatarUrl} size={32} />
                 </button>
                 {menu && (
@@ -102,18 +104,18 @@ export function Header() {
                     <MenuLink href="/messages" icon={MessageSquare}>Messages</MenuLink>
                     <MenuLink href="/dashboard/settings" icon={Rocket}>Profile &amp; settings</MenuLink>
                     {can('admin.access') && <MenuLink href="/admin" icon={Shield}>Admin console</MenuLink>}
-                    <button role="menuitem" onClick={async () => { await logout(); router.push('/'); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-surface"><LogOut className="h-4 w-4" />Sign out</button>
+                    <button role="menuitem" onClick={async () => { await logout(); router.push('/'); }} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-sand"><LogOut className="h-4 w-4" />Sign out</button>
                   </div>
                 )}
               </div>
             </>
           )}
-          <button aria-label="Menu" aria-expanded={mobile} onClick={() => setMobile(!mobile)} className="grid h-10 w-10 place-items-center min-[1500px]:hidden">{mobile ? <X /> : <Menu />}</button>
+          <button aria-label="Menu" aria-expanded={mobile} onClick={() => setMobile(!mobile)} className="grid h-10 w-10 place-items-center min-[1340px]:hidden">{mobile ? <X /> : <Menu />}</button>
         </div>
       </div>
 
       {mobile && (
-        <div className="max-h-[80vh] overflow-y-auto border-t border-line bg-white px-4 pb-5 min-[1500px]:hidden">
+        <div className="max-h-[80vh] overflow-y-auto border-t border-line bg-white px-4 pb-5 min-[1340px]:hidden">
           <nav className="flex flex-col" aria-label="Mobile">
             {NAV.map((n) => <Link key={n.href} href={n.href} className={clsx('border-b border-line px-2 py-3 text-base font-extrabold hover:no-underline', active(n.href) ? 'text-brand' : 'text-ink')}>{n.label}</Link>)}
           </nav>
@@ -132,5 +134,5 @@ export function Header() {
 }
 
 function MenuLink({ href, icon: Icon, children }: { href: string; icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) {
-  return <Link role="menuitem" href={href} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-bold text-ink hover:bg-surface hover:no-underline"><Icon className="h-4 w-4" />{children}</Link>;
+  return <Link role="menuitem" href={href} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-bold text-ink hover:bg-sand hover:no-underline"><Icon className="h-4 w-4" />{children}</Link>;
 }

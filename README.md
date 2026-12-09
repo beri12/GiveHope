@@ -68,6 +68,10 @@ Every seeded account uses the password `Password123!`. All seeded people, organi
 
 Payments use the **sandbox provider** locally: checkout shows a test page, and “Simulate successful payment” sends a signed webhook through the same code path a real provider uses. No money moves.
 
+## Design
+
+The interface follows the supplied reference frames (warm sand sections, white cards, round icon badges, colour bands, dark footer) with the brand pink `#FF1493`. The homepage has three hero options: set `NEXT_PUBLIC_HERO_VARIANT` to `centered`, `split` or `search`, or preview with `/?hero=split`.
+
 ## Tests
 
 ```bash
@@ -105,4 +109,4 @@ See `docs/TESTING.md` for the test database setup and the browser smoke test.
 * **Subscription plans** are records only; there is no online billing.
 * **Legal and regulatory compliance** (charity/fundraising law, payments, data protection, tax receipts) has **not** been reviewed. Nothing in the product claims compliance.
 * **Refresh-token storage changed** to SHA-256 digests: sessions created before this change are invalid and users must sign in again once.
-* **Figma** reference could not be opened from the build environment (see gap analysis). Please share an export (PNG/PDF of the frames) to compare the remaining screens.
+* **Photos** are not included. Each page has named photo slots; add files as described in `apps/web/public/images/README.md`. Team members, job openings and testimonials are edited in `apps/web/src/lib/site-content.ts` and start empty.

@@ -41,7 +41,7 @@ const step = (s) => console.log('✓ ' + s);
   const a = await as(browser, 'admin@givora.dev', 'admin');
   await a.page.goto(WEB + '/admin', { waitUntil: 'networkidle' });
   await a.page.getByRole('tab', { name: 'Moderation' }).click();
-  const card = a.page.locator('div.rounded-2xl', { hasText: title }).filter({ has: a.page.getByRole('button', { name: 'Approve' }) }).last();
+  const card = a.page.locator('div', { hasText: title }).filter({ has: a.page.getByRole('button', { name: 'Approve' }) }).last();
   await card.waitFor();
   await card.getByRole('button', { name: 'Approve' }).click();
   await a.page.getByText(title).waitFor({ state: 'detached', timeout: 10000 });

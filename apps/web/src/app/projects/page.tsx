@@ -12,7 +12,7 @@ export default function Projects() {
       <PageHeader eyebrow="Projects & development" title="Projects directory"
         body="Development projects with open budgets, milestones and funding gaps. Funding status is calculated from recorded funds."
         actions={<Link href="/projects/new" className="btn-primary hover:no-underline">Create a project</Link>} />
-      <Directory endpoint="/projects" placeholder="Search projects by name or place"
+      <Directory crumb="Projects" noun="projects" endpoint="/projects" placeholder="Search projects by name or place"
         filters={[
           { key: 'category', label: 'Sector', options: PROJECT_CATEGORIES },
           { key: 'stage', label: 'Stage', options: PROJECT_STAGES },

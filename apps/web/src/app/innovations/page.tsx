@@ -12,7 +12,7 @@ export default function Innovations() {
       <PageHeader eyebrow="Innovation Hub" title="Ideas worth supporting"
         body="Founders and researchers share what they’re building and the help they need. Confidential details stay private to the team."
         actions={<Link href="/innovations/new" className="btn-primary hover:no-underline">Submit an idea</Link>} />
-      <Directory endpoint="/innovations" placeholder="Search ideas"
+      <Directory crumb="Innovations" noun="ideas" endpoint="/innovations" placeholder="Search ideas"
         filters={[
           { key: 'category', label: 'Sector', options: INNOVATION_CATEGORIES },
           { key: 'stage', label: 'Stage', options: INNOVATION_STAGES },

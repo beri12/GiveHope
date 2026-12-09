@@ -12,7 +12,7 @@ export default function Providers() {
       <PageHeader eyebrow="Service providers" title="Service providers directory"
         body="Engineers, consultants, suppliers, trainers and mentors. Credentials are self-reported unless the profile shows a Verified badge."
         actions={<><Link href="/partners/request" className="btn-primary hover:no-underline">Ask a facilitator</Link><Link href="/dashboard/provider" className="btn-ghost hover:no-underline">List your services</Link></>} />
-      <Directory endpoint="/providers" placeholder="Search by name, skill or service"
+      <Directory crumb="Providers" noun="providers" endpoint="/providers" placeholder="Search by name, skill or service"
         filters={[
           { key: 'category', label: 'Service', options: SERVICE_CATEGORIES },
           { key: 'availability', label: 'Availability', options: ['AVAILABLE', 'LIMITED'] },

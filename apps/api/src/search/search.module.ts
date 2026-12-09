@@ -1,6 +1,8 @@
 import { Controller, Get, Module, Query, UseGuards } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { OptionalJwtAuthGuard } from '../auth/guards';
 import { AuthUser, CurrentUser } from '../auth/decorators';
@@ -41,5 +43,50 @@ export class SearchController {
   }
 }
 
-@Module({ controllers: [SearchController] })
+class StoriesQuery {
+  @IsOptional() @IsIn(['all', 'campaigns', 'projects', 'innovations']) type?: 'all' | 'campaigns' | 'projects' | 'innovations';
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(24) pageSize?: number;
+}
+
+type Story = { id: string; type: 'campaign' | 'project' | 'innovation'; kind: string; title: string; excerpt: string; createdAt: Date; subject: { title: string; href: string; coverUrl: string | null; isDemo: boolean } };
+const excerpt = (b: string) => (b.length > 240 ? b.slice(0, 237).trimEnd() + '…' : b);
+
+/**
+ * Stories: the newest updates organizers have published on public fundraisers, projects and innovations.
+ * Nothing here is written by the platform — each story links back to the page it was posted on.
+ */
+@ApiTags('search')
+@Controller('stories')
+export class StoriesController {
+  constructor(private prisma: PrismaService) {}
+
+  @Get() @UseGuards(OptionalJwtAuthGuard)
+  async list(@Query() q: StoriesQuery, @CurrentUser() user?: AuthUser) {
+    const page = q.page ?? 1;
+    const pageSize = q.pageSize ?? 9;
+    const take = page * pageSize; // enough from each source to fill this page after merging
+    const type = q.type ?? 'all';
+    const has = (t: string) => type === 'all' || type === t;
+    const cw: Prisma.CampaignUpdateWhereInput = { campaign: { status: { in: ['ACTIVE', 'COMPLETED'] }, deletedAt: null } };
+    const pw = { project: { status: 'PUBLISHED' as const, deletedAt: null } };
+    const iw = { innovation: { status: 'PUBLISHED' as const, deletedAt: null, visibility: user ? { in: ['PUBLIC' as const, 'REGISTERED' as const] } : ('PUBLIC' as const) } };
+    const [c, p, i, cn, pn, inn] = await Promise.all([
+      has('campaigns') ? this.prisma.campaignUpdate.findMany({ where: cw, take, orderBy: { createdAt: 'desc' }, include: { campaign: { select: { title: true, slug: true, coverUrl: true, isDemo: true } } } }) : [],
+      has('projects') ? this.prisma.projectUpdate.findMany({ where: pw, take, orderBy: { createdAt: 'desc' }, include: { project: { select: { title: true, slug: true, coverUrl: true, isDemo: true } } } }) : [],
+      has('innovations') ? this.prisma.innovationUpdate.findMany({ where: iw, take, orderBy: { createdAt: 'desc' }, include: { innovation: { select: { title: true, slug: true, coverUrl: true, isDemo: true } } } }) : [],
+      has('campaigns') ? this.prisma.campaignUpdate.count({ where: cw }) : 0,
+      has('projects') ? this.prisma.projectUpdate.count({ where: pw }) : 0,
+      has('innovations') ? this.prisma.innovationUpdate.count({ where: iw }) : 0,
+    ]);
+    const all: Story[] = [
+      ...c.map((u) => ({ id: u.id, type: 'campaign' as const, kind: 'Fundraiser update', title: u.title, excerpt: excerpt(u.body), createdAt: u.createdAt, subject: { title: u.campaign.title, href: `/campaigns/${u.campaign.slug}`, coverUrl: u.campaign.coverUrl, isDemo: u.campaign.isDemo } })),
+      ...p.map((u) => ({ id: u.id, type: 'project' as const, kind: u.kind === 'IMPACT_REPORT' ? 'Impact report' : 'Project update', title: u.title, excerpt: excerpt(u.body), createdAt: u.createdAt, subject: { title: u.project.title, href: `/projects/${u.project.slug}`, coverUrl: u.project.coverUrl, isDemo: u.project.isDemo } })),
+      ...i.map((u) => ({ id: u.id, type: 'innovation' as const, kind: 'Innovation update', title: u.title, excerpt: excerpt(u.body), createdAt: u.createdAt, subject: { title: u.innovation.title, href: `/innovations/${u.innovation.slug}`, coverUrl: u.innovation.coverUrl, isDemo: u.innovation.isDemo } })),
+    ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return { items: all.slice((page - 1) * pageSize, page * pageSize), total: cn + pn + inn, page, pageSize };
+  }
+}
+
+@Module({ controllers: [SearchController, StoriesController] })
 export class SearchModule {}

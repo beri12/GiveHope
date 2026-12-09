@@ -3,10 +3,10 @@
 | Suite | Command | What it covers | Last result |
 |---|---|---|---|
 | API unit | `cd apps/api && npm test` | Money (cents/decimal), webhook signatures, RBAC map | 22 passed |
-| API end-to-end | `cd apps/api && npm run test:e2e` | Journeys A–F, auth/sessions, admin scoping, platform services, against a real PostgreSQL database | 47 passed |
+| API end-to-end | `cd apps/api && npm run test:e2e` | Journeys A–F, auth/sessions, admin scoping, platform services, against a real PostgreSQL database | 48 passed |
 | Type checks | `npx tsc --noEmit` in `apps/api` and `apps/web` | | clean |
-| Web build | `cd apps/web && npx next build` | Compiles all 59 routes | passes |
-| Browser smoke | `node scripts/browser/smoke.js` | Opens every public, dashboard and admin page as anonymous, an individual, an NGO, a service provider and a super admin; fails on page errors, console errors, API 4xx/5xx, error screens and “undefined/NaN” text | 0 problems |
+| Web build | `cd apps/web && npx next build` | Compiles all routes | passes |
+| Browser smoke | `node scripts/browser/smoke.js` | Opens every public page (all three hero options included), dashboard and admin page as anonymous, an individual, an NGO, a service provider and a super admin; fails on page errors, console errors, API 4xx/5xx, error screens and “undefined/NaN” text | 0 problems |
 | Browser journey | `node scripts/browser/journey.js` | Journey A in a real browser: wizard → admin approval → sandbox donation → total changes only after the webhook → organizer sees supporter; contact form; settings | passes |
 
 ## End-to-end database

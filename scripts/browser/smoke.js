@@ -62,6 +62,9 @@ async function as(browser, email) {
     ['/partners', 'partners'], ['/providers', 'providers'], [`/providers/${pr.slug}`, 'provider', pr.displayName], ['/organizations', 'orgs'], [`/organizations/${og.slug}`, 'org', og.name],
     [`/users/${c.organizer.id}`, 'user'], ['/how-it-works', 'how', 'How it works'], ['/about', 'about'], ['/contact', 'contact'], ['/contact?topic=story', 'contact story', 'consent'], ['/help', 'help', 'Trust & safety'],
     ['/pricing', 'pricing', 'Fundraising fees'], ['/start', 'start', 'What would you like to do?'], ['/auth', 'auth'], ['/auth?mode=register', 'register'], ['/no-such-page', '404', 'couldn’t find'],
+    ['/faq', 'faq', 'The answers to your questions'], ['/impact', 'impact', 'Impact report'], ['/testimonials', 'testimonials', 'What members say'], ['/team', 'team', 'Our team'],
+    ['/careers', 'careers', 'Open positions'], ['/brand', 'brand', 'Brand identity'], ['/membership', 'membership', 'Become a member'], ['/stories', 'stories', 'Stories'],
+    ['/?hero=split', 'hero B', 'Big Ideas Need People'], ['/?hero=search', 'hero C', 'Big Ideas Need People'],
   ]) await visit(anon.page, u, l, t);
   await anon.ctx.close();
 

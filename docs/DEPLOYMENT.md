@@ -40,7 +40,9 @@ API (`apps/api/.env.example` has every variable with comments):
 | `THROTTLE_LIMIT`, `AUTH_THROTTLE_LIMIT`, `NEW_CONVERSATION_LIMIT` | no | Defaults 300/min, 10/min, 15/day |
 | `JOBS_ENABLED` | no | `true` on exactly one API instance |
 
-Web: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_BRAND_NAME`, `NEXT_PUBLIC_SUPPORT_EMAIL`.
+Web: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_BRAND_NAME`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_HERO_VARIANT` (`centered`, `split` or `search`).
+
+Site photos live in `apps/web/public/images/` (see the README there). The list of photo files is read at build time, so rebuild after adding photos.
 
 ## Production checklist
 

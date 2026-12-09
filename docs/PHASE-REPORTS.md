@@ -64,6 +64,19 @@ Commits on branch `claude/charming-hypatia-xkyhdp`, starting from `aa7953c` (the
 ## Phase 15 · Testing & documentation
 * **Completed:** 22 unit + 47 e2e tests, browser smoke and journey scripts (`scripts/browser`), README and docs set, env examples, screenshots (`docs/screenshots`).
 
+## Phase 16 · Visual redesign from the reference frames
+* **Completed:** the reference layouts (warm sand bands, white cards with soft shadows, tight corners, round icon badges, full-width colour bands, dark warm footer) applied across the site, with #FF1493 replacing the reference purple and the brief’s palette everywhere else. Typeface changed to Outfit.
+  * Header and footer rebuilt (Sign In / Get Started pair, Start Something menu; four-column footer).
+  * Directory pages: white search band with filters, warm results area, breadcrumb, sort, numbered pagination with “1 – 12 of 40”.
+  * Cards restyled (category, title, excerpt, “raised of goal”, organizer, donors chip).
+  * Homepage: three hero options — A centred with a live featured-fundraiser card and thumbnail strip, B split with photo, C search-first — chosen with `NEXT_PUBLIC_HERO_VARIANT` and previewable with `/?hero=split|search`; all 19 sections restyled.
+  * New pages: FAQs, Impact, Testimonials, Team, Careers, Brand kit, Membership, Stories (blog layout). Rebuilt: About, Guide (How it works), Help Center (searchable), Contact, Sign in.
+  * Photo slots (`components/ui/Photo.tsx`): drop files named after each slot into `apps/web/public/images/` (list in the README there); empty slots show a neutral placeholder.
+  * Team members, job openings and testimonials come from `src/lib/site-content.ts` and start empty — no invented people, jobs or quotes. Every statistic on these pages is read live from the API.
+* **APIs:** `GET /stories` (public updates feed); support topics `support`, `membership`, `careers`.
+* **Tests:** stories feed e2e (private innovations and draft fundraisers excluded); browser smoke covers the new pages and all hero options; no page wider than a 390px phone screen.
+* **Known issues:** no photos are included — every slot shows a placeholder until photos are added. The reference illustrations are not reproduced. Pages from the reference that need content we don’t have (team, open positions, testimonials) show honest empty states.
+
 ---
 
 ## Open items
@@ -79,4 +92,4 @@ Commits on branch `claude/charming-hypatia-xkyhdp`, starting from `aa7953c` (the
 | Public verification-status endpoint | Unauthenticated by design (status only); review if subjects should be hidden |
 | Plan billing | Plans/subscriptions/invoices are records only |
 | Legal review | No compliance claim is made |
-| Figma comparison | Needs an export of the frames |
+| Photos | Add files to `apps/web/public/images/` (slot list in the README there) |

@@ -63,7 +63,7 @@ export default function DonatePage() {
     <div className="container max-w-5xl py-10">
       <Link href={`/campaigns/${camp.slug}`} className="inline-flex items-center gap-1 text-sm font-bold text-muted"><ChevronLeft className="h-4 w-4" />Back to fundraiser</Link>
       <div className="mt-4 grid gap-8 md:grid-cols-[1.3fr_1fr]">
-        <form onSubmit={submit} className="space-y-6 rounded-3xl border border-line p-6 md:p-8">
+        <form onSubmit={submit} className="min-w-0 space-y-6 rounded-3xl border border-line bg-white p-5 shadow-soft md:p-8">
           <h1 className="text-2xl font-black">Make a donation</h1>
           {providers.data && providers.data.length === 0 && <ErrorState error="Online payments are not configured on this server yet, so donations cannot be taken." />}
           {provider?.testMode && <p className="rounded-xl bg-amber-50 p-3 text-sm font-bold text-amber-800">Test mode — this server uses a sandbox payment provider. No real money will move.</p>}
@@ -74,7 +74,7 @@ export default function DonatePage() {
               {AMOUNTS.map((a) => <button type="button" key={a} onClick={() => setAmount(String(a))} className={clsx('rounded-xl border py-3 font-black', amount === String(a) ? 'border-brand bg-brand-soft text-brand-ink' : 'border-line')}>{money(a * 100, cur)}</button>)}
             </div>
             <label className="mt-2 flex items-center gap-2 rounded-xl border border-line px-3"><span className="font-bold text-muted">Other</span>
-              <input inputMode="numeric" aria-label="Custom amount" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 7))} className="flex-1 py-3 text-lg font-black" /></label>
+              <input inputMode="numeric" aria-label="Custom amount" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 7))} className="min-w-0 flex-1 py-3 text-lg font-black" /></label>
           </fieldset>
 
           <fieldset>

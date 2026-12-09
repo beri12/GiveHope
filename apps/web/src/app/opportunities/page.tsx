@@ -10,7 +10,7 @@ export default function Opportunities() {
     <>
       <PageHeader eyebrow="Funding discovery" title="Funding opportunities"
         body={<>Grants, accelerators, fellowships, challenges and programmes. Each listing links to its original source — <b>always confirm details with the provider before applying.</b></>} />
-      <Directory endpoint="/opportunities" placeholder="Search by title, provider or keyword"
+      <Directory crumb="Opportunities" noun="opportunities" endpoint="/opportunities" placeholder="Search by title, provider or keyword"
         filters={[
           { key: 'type', label: 'Type', options: OPPORTUNITY_TYPES },
           { key: 'status', label: 'Status', options: [['open', 'Open'], ['closed', 'Closed'], ['all', 'All']] },

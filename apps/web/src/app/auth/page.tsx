@@ -7,6 +7,7 @@ import clsx from 'clsx';
 import { useAuth } from '@/lib/auth';
 import { errorMessage } from '@/lib/api';
 import { Field, InlineError, Loading } from '@/components/ui';
+import { Photo } from '@/components/ui/Photo';
 import { Logo } from '@/components/layout/Logo';
 import { ACCOUNT_TYPES } from '@/lib/categories';
 
@@ -35,15 +36,16 @@ function AuthInner() {
 
   return (
     <div className="grid min-h-[80vh] lg:grid-cols-2">
-      <div className="hidden flex-col justify-between bg-brand-soft p-12 lg:flex">
+      <div className="hidden flex-col justify-between gap-8 bg-sand p-12 lg:flex">
         <Logo />
         <div>
-          <h2 className="text-4xl font-black leading-tight">One account for fundraising, ideas, projects and partnerships.</h2>
-          <ul className="mt-6 space-y-2 font-bold text-body">
-            <li>• Raise and give money with confirmed payments and receipts</li>
-            <li>• Share ideas without exposing confidential details</li>
-            <li>• Find funding opportunities, mentors and partners</li>
+          <h2 className="text-4xl font-semibold leading-tight">One account for fundraising, ideas, projects and partnerships.</h2>
+          <ul className="mt-6 space-y-3 text-body">
+            {['Raise and give money with confirmed payments and receipts', 'Share ideas without exposing confidential details', 'Find funding opportunities, mentors and partners'].map((t) => (
+              <li key={t} className="flex gap-3"><span className="mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-[11px] font-semibold text-white">✓</span>{t}</li>
+            ))}
           </ul>
+          <Photo slot="auth" alt="" className="mt-10 aspect-[16/10] w-full max-w-lg rounded-lg" />
         </div>
         <p className="text-sm text-muted">You can add or change account types later in settings.</p>
       </div>

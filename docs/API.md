@@ -131,7 +131,8 @@ Base URL: `http://localhost:4000/api` (also served under `/api/v1`). Interactive
 | GET / POST / DELETE | `/blocks[/:userId]` | 🔑 |
 | GET / POST | `/notifications`, `/notifications/count`, `/notifications/read` | 🔑 |
 | GET | `/search?q=` | 🔓 |
-| POST | `/support/contact` | 🔓 — email required when signed out; 5/hour |
+| GET | `/stories?type=all\|campaigns\|projects\|innovations&page=` | 🔓 | Newest updates from public fundraisers, published projects and visible innovations, each linking back to its page |
+| POST | `/support/contact` | 🔓 — topics: general, account, donation, fundraiser, verification, partnership, safety, story, press, support, membership, careers; email required when signed out; 5/hour |
 | POST | `/newsletter` | 🔓 |
 | GET | `/health` | 🔓 |
 

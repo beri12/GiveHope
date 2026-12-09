@@ -9,7 +9,7 @@ import { NotificationsService } from '../platform/notifications.service';
 import { EmailService } from '../platform/email.service';
 import { AuditService } from '../platform/audit.service';
 
-export const SUPPORT_TOPICS = ['general', 'account', 'donation', 'fundraiser', 'verification', 'partnership', 'safety', 'story', 'press'] as const;
+export const SUPPORT_TOPICS = ['general', 'account', 'donation', 'fundraiser', 'verification', 'partnership', 'safety', 'story', 'press', 'careers', 'membership', 'support'] as const;
 
 class ContactDto {
   @IsIn(SUPPORT_TOPICS as unknown as string[]) topic!: string;

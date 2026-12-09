@@ -34,7 +34,7 @@ export default function CampaignPage() {
         </div>
       )}
       <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr]">
-        <div>
+        <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center gap-2"><DemoBadge show={c.isDemo} /><VerificationBadge status={c.verificationStatus} /><span className="text-sm font-bold text-muted">{categoryLabel(c.category)}</span></div>
           <h1 className="text-[clamp(28px,4vw,42px)] font-black leading-tight tracking-tight">{c.title}</h1>
           <div className="mt-6 aspect-[16/9] overflow-hidden rounded-3xl"><Cover src={c.coverUrl} alt={c.title} label={categoryLabel(c.category)} /></div>

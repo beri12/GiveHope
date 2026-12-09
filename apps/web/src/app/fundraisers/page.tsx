@@ -9,10 +9,10 @@ import { CATEGORIES } from '@/lib/categories';
 export default function Fundraisers() {
   return (
     <>
-      <PageHeader eyebrow="Fundraising" title="Fundraising campaigns" tone="soft"
+      <PageHeader eyebrow="Fundraising" title="Fundraising campaigns"
         body="Support people, communities and organizations. Donations only count once the payment provider confirms them."
         actions={<Link href="/create" className="btn-primary hover:no-underline">Start a fundraiser</Link>} />
-      <Directory endpoint="/campaigns" placeholder="Search fundraisers by name, cause or place"
+      <Directory crumb="Fundraisers" noun="campaigns" endpoint="/campaigns" placeholder="Search fundraisers by name, cause or place"
         filters={[
           { key: 'category', label: 'Category', options: CATEGORIES.map((c) => [c.key, c.label]) },
           { key: 'region', label: 'Region', options: ['United States', 'Europe', 'Africa', 'Asia', 'Latin America'].map((r) => [r, r]) },

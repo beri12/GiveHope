@@ -1,4 +1,4 @@
-/** Platform services: support contact, verification queue context, provider listings, follows. */
+/** Platform services: support contact, verification queue context, provider listings, follows, stories feed. */
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { client, makeApp, makeUser, prisma, resetDb } from './harness';
 
@@ -67,5 +67,26 @@ describe('Follows', () => {
     ok(await provider.api.post('/follows', { subjectType: 'ORGANIZATION', subjectId: org.id }));
     const f = ok(await provider.api.get('/follows/mine')) as any[];
     expect(f[0].subject.name).toBe(org.name);
+  });
+});
+
+describe('Stories feed', () => {
+  it('lists updates from public pages only, newest first', async () => {
+    const ownerId = member.id;
+    const pub = await prisma.innovation.create({ data: { slug: 'story-public', title: 'Public idea', ownerId, status: 'PUBLISHED', visibility: 'PUBLIC' } });
+    const priv = await prisma.innovation.create({ data: { slug: 'story-private', title: 'Private idea', ownerId, status: 'PUBLISHED', visibility: 'PRIVATE' } });
+    const draft = await prisma.campaign.create({ data: { slug: 'story-draft', title: 'Draft fundraiser', summary: 's', story: 's', category: 'EDUCATION', location: 'Nairobi', region: 'Africa', goalCents: 1000, organizerId: ownerId, status: 'DRAFT' } });
+    const live = await prisma.campaign.create({ data: { slug: 'story-live', title: 'Live fundraiser', summary: 's', story: 's', category: 'EDUCATION', location: 'Nairobi', region: 'Africa', goalCents: 1000, organizerId: ownerId, status: 'ACTIVE' } });
+    await prisma.innovationUpdate.create({ data: { innovationId: pub.id, authorId: ownerId, title: 'Public update', body: 'Visible', createdAt: new Date(Date.now() - 60_000) } });
+    await prisma.innovationUpdate.create({ data: { innovationId: priv.id, authorId: ownerId, title: 'Private update', body: 'Hidden' } });
+    await prisma.campaignUpdate.create({ data: { campaignId: draft.id, authorId: ownerId, title: 'Draft update', body: 'Hidden' } });
+    await prisma.campaignUpdate.create({ data: { campaignId: live.id, authorId: ownerId, title: 'Live update', body: 'Visible' } });
+
+    const r = ok(await client(app).get('/stories?pageSize=10'));
+    expect(r.items.map((x: any) => x.title)).toEqual(['Live update', 'Public update']);
+    expect(r.total).toBe(2);
+    expect(r.items[0].subject.href).toBe('/campaigns/story-live');
+    expect(ok(await client(app).get('/stories?type=innovations')).items.map((x: any) => x.title)).toEqual(['Public update']);
+    expect((await client(app).get('/stories?type=secrets')).status).toBe(400);
   });
 });
