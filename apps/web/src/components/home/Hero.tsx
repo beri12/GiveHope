@@ -69,7 +69,7 @@ function CenteredHero() {
         <Ctas center />
       </div>
       <div className="container relative mt-12">
-        <Photo slot="home-hero" alt="" className="mx-auto h-[260px] max-w-5xl rounded-t-[999px] md:h-[380px]" />
+        <Photo slot="home-hero" badge="top" alt="" className="mx-auto h-[260px] max-w-5xl rounded-t-[999px] md:h-[380px]" />
       </div>
       <div className="bg-white pb-6">
         <div className="container">

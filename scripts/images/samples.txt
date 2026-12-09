@@ -68,4 +68,4 @@ demo/offline-first-maths-tutor-for-rural-classrooms.sample.jpg|1200|800|tablet s
 demo/solar-cold-box-for-village-clinics.sample.jpg|1200|800|portable insulated cold box with a small solar panel outside a rural clinic
 demo/twelve-boreholes-for-dedza-district.sample.jpg|1200|800|drilling rig at a borehole site in rural malawi
 demo/digital-learning-lab-at-lakeside-school.sample.jpg|1200|800|computer lab with teacher training session in ghana
-demo/mangrove-nursery-run-by-coastal-schools.sample.jpg|1200|800|mangrove seedlings in a nursery by the coast
+demo/mangrove-nursery-for-coastal-schools.sample.jpg|1200|800|mangrove seedlings in a nursery by the coast

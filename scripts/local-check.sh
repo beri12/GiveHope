@@ -12,7 +12,13 @@ export API_URL="http://localhost:$API_PORT/api" WEB_URL="http://localhost:$WEB_P
 export NEXT_PUBLIC_API_URL="$API_URL"   # baked into the web build
 step() { printf "\n== %s\n" "$*"; }
 pids=()
-cleanup() { for p in "${pids[@]:-}"; do [[ -n "$p" ]] && kill "$p" 2>/dev/null || true; done; }
+# Each server runs in its own process group (setsid) so the whole tree, including next-server, is stopped.
+# (macOS has no setsid: there the servers are stopped by port instead.)
+SETSID=$(command -v setsid || true)
+cleanup() {
+  for p in "${pids[@]:-}"; do [[ -n "$p" ]] && { kill -- "-$p" 2>/dev/null || kill "$p" 2>/dev/null || true; }; done
+  if [[ -z "$SETSID" ]] && command -v lsof >/dev/null; then lsof -ti "tcp:$API_PORT" -ti "tcp:$WEB_PORT" -sTCP:LISTEN | xargs kill 2>/dev/null || true; fi
+}
 trap cleanup EXIT
 
 for port in "$API_PORT" "$WEB_PORT"; do
@@ -27,8 +33,8 @@ step "Seed demo data";        npm run db:seed
 step "Build";                 npm run build
 
 step "Start API and web"
-(cd apps/api && PORT=$API_PORT WEB_ORIGIN="$WEB_URL" node dist/main > "$ROOT/.local-api.log" 2>&1) & pids+=($!)
-(cd apps/web && npx next start -p "$WEB_PORT" > "$ROOT/.local-web.log" 2>&1) & pids+=($!)
+(cd apps/api && PORT=$API_PORT WEB_ORIGIN="$WEB_URL" exec $SETSID node dist/main > "$ROOT/.local-api.log" 2>&1) & pids+=($!)
+(cd apps/web && exec $SETSID npx next start -p "$WEB_PORT" > "$ROOT/.local-web.log" 2>&1) & pids+=($!)
 for url in "$API_URL/health" "$WEB_URL"; do
   for i in $(seq 1 60); do curl -sf -o /dev/null "$url" && break; sleep 1; [[ $i == 60 ]] && { echo "$url did not answer; see .local-*.log"; exit 1; }; done
   echo "up: $url"
